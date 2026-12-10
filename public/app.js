@@ -135,9 +135,9 @@
     gta6: {
       preset: 'gta6',
       eyebrow: 'THE GTA AWARDS',
-      bg: '#0d0e12',
-      accent: '#ff2a85',
-      accent2: '#ff7a3d'
+      bg: '#2b2538',
+      accent: '#fe74a7',
+      accent2: '#2df1dd'
     }
   };
 

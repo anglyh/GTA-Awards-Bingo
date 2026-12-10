@@ -779,9 +779,9 @@ const THEME_PRESETS = {
   gta6: {
     preset: 'gta6',
     eyebrow: 'THE GTA AWARDS',
-    bg: '#0d0e12',
-    accent: '#ff2a85',
-    accent2: '#ff7a3d'
+    bg: '#2b2538',
+    accent: '#fe74a7',
+    accent2: '#2df1dd'
   }
 };
 
@@ -834,6 +834,11 @@ function getOrCreateRoom(roomId) {
   if (typeof rooms[id].votingLocked !== 'boolean') rooms[id].votingLocked = false;
   if (isVotingFinal()) rooms[id].votingLocked = true;
   if (!rooms[id].theme || typeof rooms[id].theme !== 'object') rooms[id].theme = { ...THEME_PRESETS.tga };
+  const t = rooms[id].theme;
+  if (t.preset === 'gta6' && t.bg === '#0d0e12' && t.accent === '#ff2a85' && t.accent2 === '#ff7a3d') {
+    rooms[id].theme = { ...t, bg: THEME_PRESETS.gta6.bg, accent: THEME_PRESETS.gta6.accent, accent2: THEME_PRESETS.gta6.accent2 };
+    scheduleSave();
+  }
   if (!rooms[id].live || typeof rooms[id].live !== 'object') rooms[id].live = createDefaultLive();
   if (!rooms[id].live.videoId) rooms[id].live.videoId = DEFAULT_LIVE_VIDEO_ID;
   if ('ownerVoterId' in rooms[id].live || 'ownerName' in rooms[id].live) {
