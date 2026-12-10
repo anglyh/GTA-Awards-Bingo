@@ -58,6 +58,18 @@
   const bingoView = document.getElementById('bingoView');
   const awardsView = document.getElementById('awardsView');
   const liveView = document.getElementById('liveView');
+  const resultsView = document.getElementById('resultsView');
+  const resultsLocked = document.getElementById('resultsLocked');
+  const resultsProgress = document.getElementById('resultsProgress');
+  const resultsPublishedEl = document.getElementById('resultsPublished');
+  const podiumEl = document.getElementById('podium');
+  const standingsListEl = document.getElementById('standingsList');
+  const resultsAdmin = document.getElementById('resultsAdmin');
+  const resultsAdminProgress = document.getElementById('resultsAdminProgress');
+  const resultsAdminHint = document.getElementById('resultsAdminHint');
+  const resultsAdminGrid = document.getElementById('resultsAdminGrid');
+  const publishResultsBtn = document.getElementById('publishResultsBtn');
+  const navResultsLock = document.getElementById('navResultsLock');
 
   // Live DOM
   const liveStatusPill = document.getElementById('liveStatusPill');
@@ -154,6 +166,11 @@
     votingFinal: false,
     votingDeadline: null,
     chat: [],
+    resultsPublished: false,
+    winnersCount: 0,
+    categoriesCount: 30,
+    correctCards: 0,
+    standings: null,
     boardLocked: false,
     showStart: null,
     theme: { ...THEME_PRESETS.tga },
@@ -218,7 +235,9 @@
       ? 'awards'
       : window.location.hash === '#live'
         ? 'live'
-        : 'bingo';
+        : window.location.hash === '#resultados'
+          ? 'results'
+          : 'bingo';
   let activeAwardsMode = 'categories';
   let activeAwardGroup = 'all';
   let awardsSearchTerm = '';
@@ -288,6 +307,7 @@
     readonlyBanner.classList.toggle('hidden', member);
     boardTitleInput.readOnly = !member;
     toggleLockBtn.classList.toggle('hidden', !isAdmin());
+    renderResults();
   }
 
   logoutBtn.addEventListener('click', async () => {
@@ -442,6 +462,7 @@
     bingoView.classList.toggle('hidden', view !== 'bingo');
     awardsView.classList.toggle('hidden', view !== 'awards');
     liveView.classList.toggle('hidden', view !== 'live');
+    resultsView.classList.toggle('hidden', view !== 'results');
     document.body.classList.toggle('view-live', view === 'live');
     if (view !== 'live' && document.body.classList.contains('live-expanded')) setLiveExpanded(false);
 
@@ -450,6 +471,11 @@
         history.replaceState(null, '', `${window.location.pathname}${window.location.search}#premios`);
       }
       renderAwards();
+    } else if (view === 'results') {
+      if (window.location.hash !== '#resultados') {
+        history.replaceState(null, '', `${window.location.pathname}${window.location.search}#resultados`);
+      }
+      renderResults();
     } else if (view === 'live') {
       if (window.location.hash !== '#live') {
         history.replaceState(null, '', `${window.location.pathname}${window.location.search}#live`);
@@ -563,6 +589,7 @@
     } finally {
       awardsLoading = false;
       renderAwards();
+      renderResults();
     }
   }
 
@@ -798,12 +825,20 @@
     }, 100);
   }
 
-  socket.on('room:votes', ({ votes, voteHistory, winners, votingLocked, votingFinal, votingDeadline }) => {
+  socket.on('room:votes', ({ votes, voteHistory, winners, votingLocked, votingFinal, votingDeadline, ...results }) => {
+    if (typeof results.resultsPublished === 'boolean') {
+      state.resultsPublished = results.resultsPublished;
+      state.winnersCount = results.winnersCount;
+      state.categoriesCount = results.categoriesCount;
+      state.correctCards = results.correctCards;
+      state.standings = results.standings;
+    }
     state.votes = votes || {};
     if (Array.isArray(voteHistory)) state.voteHistory = voteHistory;
     if (winners && typeof winners === 'object') state.winners = winners;
     if (typeof votingLocked === 'boolean') state.votingLocked = votingLocked;
     if (typeof votingFinal === 'boolean') state.votingFinal = votingFinal;
+    renderResults();
     if (votingDeadline) state.votingDeadline = votingDeadline;
     scheduleRenderAwards();
   });
@@ -1553,6 +1588,7 @@
     renderPool();
     renderBoard();
     renderAwards();
+    renderResults();
   }
 
   function startInlineEdit(containerEl, card) {
@@ -1769,6 +1805,194 @@
     }
   }
 
+  // ==================== RESULTS: PODIUM, STANDINGS & ADMIN WINNERS ====================
+  function buildStandingAvatar(entry, className) {
+    if (entry.avatarUrl) {
+      const img = document.createElement('img');
+      img.className = className;
+      img.src = entry.avatarUrl;
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      return img;
+    }
+    const dot = document.createElement('span');
+    dot.className = `${className} ${className}-dot`;
+    dot.style.background = entry.color || '#8b8f9c';
+    dot.textContent = (entry.name || '?').slice(0, 1).toUpperCase();
+    return dot;
+  }
+
+  function buildStatRow(label, value, max) {
+    const row = document.createElement('div');
+    row.className = 'podium-stat';
+    const head = document.createElement('div');
+    head.className = 'podium-stat-head';
+    const name = document.createElement('span');
+    name.className = 'podium-stat-label';
+    name.textContent = label;
+    const num = document.createElement('span');
+    num.className = 'podium-stat-value';
+    num.textContent = String(value);
+    head.append(name, num);
+    const bar = document.createElement('div');
+    bar.className = 'podium-stat-bar';
+    const fill = document.createElement('span');
+    fill.style.width = `${max > 0 ? Math.min(100, (value / max) * 100) : 0}%`;
+    bar.appendChild(fill);
+    row.append(head, bar);
+    return row;
+  }
+
+  function renderStandings(standings) {
+    podiumEl.innerHTML = '';
+    standingsListEl.innerHTML = '';
+    if (standings.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'results-empty';
+      empty.textContent = 'Nadie votó todavía.';
+      podiumEl.appendChild(empty);
+      return;
+    }
+
+    const totalCats = state.categoriesCount || 30;
+    const maxCards = Math.max(1, ...standings.map((e) => e.cards));
+    const top = standings.slice(0, 3);
+    const displayOrder = [1, 0, 2].filter((i) => top[i]);
+    for (const idx of displayOrder) {
+      const entry = top[idx];
+      const spot = document.createElement('div');
+      spot.className = `podium-spot place-${idx + 1}`;
+      if (entry.userId === selfUser.voterId) spot.classList.add('is-me');
+
+      const card = document.createElement('div');
+      card.className = 'podium-card';
+
+      const head = document.createElement('div');
+      head.className = 'podium-head';
+      const pos = document.createElement('span');
+      pos.className = 'podium-pos';
+      pos.textContent = `${entry.rank}º`;
+      const flag = document.createElement('span');
+      flag.className = 'podium-flag';
+      flag.setAttribute('aria-hidden', 'true');
+      head.append(pos, flag);
+
+      const who = document.createElement('div');
+      who.className = 'podium-who';
+      const name = document.createElement('span');
+      name.className = 'podium-name';
+      name.textContent = entry.name;
+      who.append(buildStandingAvatar(entry, 'podium-avatar'), name);
+
+      const points = document.createElement('div');
+      points.className = 'podium-points';
+      const strong = document.createElement('strong');
+      strong.textContent = String(entry.total);
+      const unit = document.createElement('span');
+      unit.textContent = entry.total === 1 ? 'punto' : 'puntos';
+      points.append(strong, unit);
+
+      const stats = document.createElement('div');
+      stats.className = 'podium-stats';
+      stats.append(buildStatRow('Premios', entry.awards, totalCats), buildStatRow('Tarjetas', entry.cards, maxCards));
+
+      card.append(head, who, points, stats);
+      const base = document.createElement('div');
+      base.className = 'podium-base';
+      base.textContent = String(idx + 1);
+      spot.append(card, base);
+      podiumEl.appendChild(spot);
+    }
+
+    for (const entry of standings.slice(3)) {
+      const li = document.createElement('li');
+      li.className = 'standing-row';
+      if (entry.userId === selfUser.voterId) li.classList.add('is-me');
+      const rank = document.createElement('span');
+      rank.className = 'standing-rank';
+      rank.textContent = `${entry.rank}º`;
+      const name = document.createElement('span');
+      name.className = 'standing-name';
+      name.textContent = entry.name;
+      const breakdown = document.createElement('span');
+      breakdown.className = 'standing-breakdown';
+      breakdown.textContent = `${entry.awards} premios · ${entry.cards} tarjetas`;
+      const pts = document.createElement('span');
+      pts.className = 'standing-points';
+      pts.textContent = `${entry.total} pts`;
+      li.append(rank, buildStandingAvatar(entry, 'standing-avatar'), name, breakdown, pts);
+      standingsListEl.appendChild(li);
+    }
+  }
+
+  function renderResultsAdmin() {
+    const admin = isAdmin();
+    resultsAdmin.classList.toggle('hidden', !admin);
+    if (!admin) return;
+    const total = state.categoriesCount || 30;
+    const done = state.winnersCount || 0;
+    const published = Boolean(state.resultsPublished);
+    resultsAdminProgress.textContent = `${done} / ${total} ganadores`;
+    resultsAdminHint.textContent = `Marca con ★ en el Tablero las tarjetas que se cumplieron (${state.correctCards || 0} correctas). Cada una suma 1 punto a quien la colocó.`;
+    publishResultsBtn.textContent = published ? 'Ocultar resultados' : 'Publicar resultados';
+    publishResultsBtn.disabled = !published && done < total;
+    publishResultsBtn.title = !published && done < total ? `Faltan ${total - done} categorías` : '';
+
+    if (resultsAdminGrid.contains(document.activeElement)) return;
+    resultsAdminGrid.innerHTML = '';
+    if (awardsCategories.length === 0) {
+      const loading = document.createElement('p');
+      loading.className = 'results-admin-hint';
+      loading.textContent = 'Cargando categorías...';
+      resultsAdminGrid.appendChild(loading);
+      return;
+    }
+    const winners = state.winners || {};
+    for (const cat of awardsCategories) {
+      const row = document.createElement('label');
+      row.className = 'admin-winner-row';
+      if (winners[cat.id]) row.classList.add('done');
+      const name = document.createElement('span');
+      name.className = 'admin-winner-cat';
+      name.textContent = cat.name;
+      const select = document.createElement('select');
+      select.className = 'admin-winner-select';
+      const none = document.createElement('option');
+      none.value = '';
+      none.textContent = '— Sin ganador —';
+      select.appendChild(none);
+      for (const nom of cat.nominees || []) {
+        const opt = document.createElement('option');
+        opt.value = nom.id;
+        opt.textContent = nom.name;
+        select.appendChild(opt);
+      }
+      select.value = winners[cat.id] || '';
+      select.addEventListener('change', () => {
+        emitAction('awards:assignWinner', { categoryId: cat.id, nomineeId: select.value || null });
+        select.blur();
+      });
+      row.append(name, select);
+      resultsAdminGrid.appendChild(row);
+    }
+  }
+
+  function renderResults() {
+    const total = state.categoriesCount || 30;
+    const done = state.winnersCount || 0;
+    const published = Boolean(state.resultsPublished);
+    navResultsLock.classList.toggle('hidden', published);
+    resultsLocked.classList.toggle('hidden', published);
+    resultsPublishedEl.classList.toggle('hidden', !published);
+    resultsProgress.textContent = `${done} / ${total} categorías con ganador`;
+    if (published) renderStandings(Array.isArray(state.standings) ? state.standings : []);
+    renderResultsAdmin();
+  }
+
+  publishResultsBtn.addEventListener('click', () => {
+    emitAction('results:publish', { published: !state.resultsPublished });
+  });
+
   function buildCellFooter(cellData) {
     const footer = document.createElement('div');
     footer.className = 'cell-footer';
@@ -1879,7 +2103,7 @@
         const textEl = document.createElement('span');
         textEl.className = 'cell-text';
         textEl.textContent = cellData.text;
-        cell.title = cellData.text;
+        cell.title = cellData.marked ? `${cellData.text} · ✓ Correcta` : cellData.text;
 
         const returnBtn = document.createElement('button');
         returnBtn.type = 'button';
@@ -1902,6 +2126,7 @@
             selectedPayload = null;
             return;
           }
+          if (!isAdmin()) return;
           emitAction('cell:toggle', { index: i });
         });
 

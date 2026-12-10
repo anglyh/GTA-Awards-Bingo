@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Bebas+Neue&family=Cinzel:wght@600;700&family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261210-hud" />
+  <link rel="stylesheet" href="styles.css?v=20261210-results" />
 </head>
 <body>
   <div class="gta-backdrop" aria-hidden="true"></div>
@@ -49,6 +49,10 @@
         <button type="button" class="nav-btn" data-view="live">
           <span class="live-nav-dot" id="liveNavDot"></span>
           <span>Live</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="results">
+          <span>Resultados</span>
+          <span class="nav-lock" id="navResultsLock" aria-label="Bloqueado">🔒</span>
         </button>
         <button type="button" class="tga-countdown" id="tgaCountdown" title="The Game Awards 2026 · 10 dic, 7:30 PM ET">
           <span class="tga-countdown-dot"></span>
@@ -220,6 +224,36 @@
     </section>
 
     <!-- VIEW 3: SYNCHRONIZED LIVE WATCH PARTY -->
+    <section class="results-view hidden" id="resultsView" aria-label="Resultados">
+      <header class="results-banner">
+        <span class="results-tag">The Game Awards 2026</span>
+        <h2 class="results-title">Resultados</h2>
+        <span class="results-tag">Ranking de aciertos</span>
+      </header>
+
+      <div class="results-locked" id="resultsLocked">
+        <span class="results-lock-icon" aria-hidden="true">🔒</span>
+        <p class="results-lock-text">Los resultados se publicarán cuando los admins marquen los ganadores de todas las categorías y las tarjetas correctas del tablero.</p>
+        <span class="results-progress" id="resultsProgress">0 / 30 categorías</span>
+      </div>
+
+      <div class="results-published hidden" id="resultsPublished">
+        <div class="podium" id="podium"></div>
+        <ol class="standings-list" id="standingsList"></ol>
+        <p class="results-rules">1 punto por cada categoría acertada · 1 punto por cada tarjeta correcta que colocaste en el tablero</p>
+      </div>
+
+      <section class="results-admin hidden" id="resultsAdmin" aria-label="Panel de admin">
+        <div class="results-admin-head">
+          <h3 class="results-admin-title">Panel de admin · Ganadores</h3>
+          <span class="results-progress" id="resultsAdminProgress"></span>
+          <button type="button" class="btn-gold" id="publishResultsBtn">Publicar resultados</button>
+        </div>
+        <p class="results-admin-hint" id="resultsAdminHint"></p>
+        <div class="results-admin-grid" id="resultsAdminGrid"></div>
+      </section>
+    </section>
+
     <section class="live-view hidden" id="liveView" aria-label="Transmisión en vivo sincronizada">
       <div class="live-top-row">
         <div class="live-title-group">
@@ -430,6 +464,6 @@
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="stage3d.js?v=20261210-hud"></script>
-  <script src="app.js?v=20261210-hud"></script>
+  <script src="app.js?v=20261210-results"></script>
 </body>
 </html>

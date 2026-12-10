@@ -3242,12 +3242,16 @@ body.board-locked:not(.is-admin) #clearMarksBtn {
 }
 
 :root[data-theme="gta6"] .main-nav {
-  gap: 34px;
+  gap: 18px;
+}
+
+:root[data-theme="gta6"] .topbar-right {
+  gap: 10px;
 }
 
 :root[data-theme="gta6"] .nav-btn {
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: 1.3rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -3764,4 +3768,700 @@ body.board-locked:not(.is-admin) #clearMarksBtn {
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--hud-black);
+}
+
+/* ==================== RESULTS VIEW (podium + standings + admin) ==================== */
+body:not(.is-admin) #clearMarksBtn {
+  display: none;
+}
+
+.nav-lock {
+  font-size: 0.7rem;
+  margin-left: 2px;
+}
+
+.results-view {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.results-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.results-tag {
+  font-size: 0.7rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.results-title {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.results-locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 24px;
+  text-align: center;
+  border: 1px solid var(--hairline-gold);
+  border-radius: 16px;
+  background: rgba(10, 10, 14, 0.6);
+}
+
+.results-locked.hidden,
+.results-published.hidden,
+.results-admin.hidden {
+  display: none;
+}
+
+.results-lock-icon {
+  font-size: 2.4rem;
+}
+
+.results-lock-text {
+  max-width: 520px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.results-progress {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+}
+
+.results-published {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.podium-spot {
+  display: flex;
+  flex-direction: column;
+  width: min(270px, 31%);
+}
+
+.podium-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px 14px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(20, 18, 12, 0.92), rgba(10, 10, 14, 0.92));
+  border: 1px solid var(--hairline-gold);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+}
+
+.place-1 .podium-card {
+  border-color: var(--gold);
+  box-shadow: 0 0 40px rgba(212, 175, 55, 0.22);
+}
+
+.podium-spot.is-me .podium-card {
+  box-shadow: inset 0 0 0 2px var(--gold-bright);
+}
+
+.podium-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.podium-pos {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  color: var(--gold-bright);
+}
+
+.place-1 .podium-pos {
+  font-size: 2.8rem;
+}
+
+.podium-flag {
+  display: none;
+}
+
+.podium-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+
+.podium-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.place-1 .podium-avatar {
+  width: 84px;
+  height: 84px;
+}
+
+.podium-avatar-dot,
+.standing-avatar-dot {
+  display: inline-grid;
+  place-items: center;
+  font-weight: 700;
+  color: #08080a;
+}
+
+.podium-avatar-dot {
+  font-size: 1.6rem;
+}
+
+.podium-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.podium-points strong {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--gold-bright);
+}
+
+.podium-points span {
+  margin-left: 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.podium-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.podium-stat-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.podium-stat-value {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.podium-stat-bar {
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.podium-stat-bar span {
+  display: block;
+  height: 100%;
+  background: var(--gold-gradient);
+}
+
+.podium-base {
+  display: grid;
+  place-items: center;
+  height: 70px;
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  color: rgba(247, 225, 153, 0.55);
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.32), rgba(212, 175, 55, 0.05));
+  border: 1px solid var(--hairline-gold);
+  border-top: none;
+}
+
+.place-1 .podium-base {
+  height: 140px;
+}
+
+.place-2 .podium-base {
+  height: 100px;
+}
+
+.standings-list {
+  list-style: none;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.standing-row {
+  display: grid;
+  grid-template-columns: 48px 32px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.standing-row.is-me {
+  background: rgba(212, 175, 55, 0.08);
+}
+
+.standing-rank {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--gold-bright);
+}
+
+.standing-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.standing-avatar-dot {
+  font-size: 0.9rem;
+}
+
+.standing-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.standing-breakdown {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.standing-points {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+
+.results-rules,
+.results-empty {
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.results-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px dashed var(--hairline-gold);
+  border-radius: 16px;
+}
+
+.results-admin-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.results-admin-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.results-admin-head .btn-gold {
+  margin-left: auto;
+}
+
+#publishResultsBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.results-admin-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.results-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 4px 18px;
+}
+
+.admin-winner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.admin-winner-cat {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.admin-winner-row.done .admin-winner-cat {
+  color: var(--text);
+}
+
+.admin-winner-row.done .admin-winner-cat::before {
+  content: '✓ ';
+  color: var(--gold-bright);
+}
+
+.admin-winner-select {
+  max-width: 190px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  color: var(--text);
+  color-scheme: dark;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+
+@media (max-width: 720px) {
+  .podium {
+    gap: 8px;
+  }
+
+  .podium-spot {
+    width: 33%;
+  }
+
+  .podium-avatar,
+  .place-1 .podium-avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .standing-row {
+    grid-template-columns: 36px 28px minmax(0, 1fr) auto;
+  }
+
+  .standing-breakdown {
+    display: none;
+  }
+}
+
+/* GTA VI results: race start banner, race position, stats panel & menu options from the HUD kit */
+:root[data-theme="gta6"] .results-tag {
+  padding: 2px 10px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f1ebfa;
+  background: #2a2735;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme="gta6"] .results-title {
+  font-size: 4.6rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #f1ebfa;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+:root[data-theme="gta6"] .results-locked,
+:root[data-theme="gta6"] .results-admin {
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme="gta6"] .results-locked {
+  background: var(--hud-glass);
+  backdrop-filter: blur(15px);
+}
+
+:root[data-theme="gta6"] .results-lock-text {
+  color: var(--hud-white);
+}
+
+:root[data-theme="gta6"] .results-progress {
+  padding: 3px 12px 3px 14px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hud-white);
+  background: var(--hud-panel);
+  clip-path: var(--hud-slant-left);
+}
+
+:root[data-theme="gta6"] .podium-card {
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  text-align: left;
+  border: none;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px);
+  box-shadow: none;
+}
+
+:root[data-theme="gta6"] .place-1 .podium-card {
+  box-shadow: inset 0 0 0 3px var(--hud-white);
+}
+
+:root[data-theme="gta6"] .podium-spot.is-me .podium-card {
+  box-shadow: inset 0 0 0 3px var(--hud-cyan);
+}
+
+:root[data-theme="gta6"] .podium-head {
+  justify-content: space-between;
+  padding: 4px 0 4px 14px;
+  background: var(--hud-panel);
+  border-right: 5px solid var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .podium-pos,
+:root[data-theme="gta6"] .place-1 .podium-pos {
+  font-family: var(--font-display);
+  font-size: 2.8rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--hud-white);
+}
+
+:root[data-theme="gta6"] .podium-flag {
+  display: block;
+  align-self: stretch;
+  width: 104px;
+  background: conic-gradient(#241f2c 25%, var(--hud-white) 0 50%, #241f2c 0 75%, var(--hud-white) 0) 0 0 / 21px 21px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
+  mask-image: linear-gradient(90deg, transparent, #000 45%);
+}
+
+:root[data-theme="gta6"] .podium-who {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 6px;
+}
+
+:root[data-theme="gta6"] .podium-avatar,
+:root[data-theme="gta6"] .place-1 .podium-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 0;
+  border: 2px solid var(--hud-white);
+}
+
+:root[data-theme="gta6"] .podium-name {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #f1ebfa;
+}
+
+:root[data-theme="gta6"] .podium-points {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 14px;
+}
+
+:root[data-theme="gta6"] .podium-points strong {
+  font-size: 2.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--hud-white);
+}
+
+:root[data-theme="gta6"] .podium-points span {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--hud-soft);
+}
+
+:root[data-theme="gta6"] .podium-stats {
+  gap: 10px;
+  padding: 8px 14px 14px;
+}
+
+:root[data-theme="gta6"] .podium-stat-head {
+  align-items: center;
+}
+
+:root[data-theme="gta6"] .podium-stat-label {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #f1ebfa;
+}
+
+:root[data-theme="gta6"] .podium-stat-value {
+  padding: 0 6px 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--hud-white);
+  background: var(--hud-panel);
+  clip-path: var(--hud-slant-left);
+}
+
+:root[data-theme="gta6"] .podium-stat-bar {
+  height: 10px;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--hud-black);
+}
+
+:root[data-theme="gta6"] .podium-stat-bar span {
+  background: var(--hud-white);
+}
+
+:root[data-theme="gta6"] .podium-base {
+  font-size: 3rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.3);
+  border: none;
+  background: linear-gradient(90deg, rgba(37, 37, 50, 0.92), rgba(37, 37, 50, 0.67));
+}
+
+:root[data-theme="gta6"] .place-1 .podium-base {
+  color: rgba(0, 0, 0, 0.4);
+  background: var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .standing-row {
+  padding: 10px 14px;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+:root[data-theme="gta6"] .standing-row.is-me {
+  background: linear-gradient(90deg, var(--hud-white) 0%, var(--hud-white) 50%, rgba(255, 255, 255, 0.33) 100%);
+}
+
+:root[data-theme="gta6"] .standing-row.is-me .standing-name,
+:root[data-theme="gta6"] .standing-row.is-me .standing-breakdown {
+  color: var(--hud-ink);
+}
+
+:root[data-theme="gta6"] .standing-rank,
+:root[data-theme="gta6"] .standing-points {
+  padding: 2px 8px 2px 12px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--hud-white);
+  background: var(--hud-panel);
+  clip-path: var(--hud-slant-left);
+}
+
+:root[data-theme="gta6"] .standing-avatar {
+  border-radius: 0;
+}
+
+:root[data-theme="gta6"] .standing-name {
+  font-family: var(--font-hud-body);
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--hud-soft);
+}
+
+:root[data-theme="gta6"] .standing-breakdown,
+:root[data-theme="gta6"] .results-rules,
+:root[data-theme="gta6"] .results-admin-hint {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hud-soft);
+}
+
+:root[data-theme="gta6"] .results-admin {
+  background: linear-gradient(-72deg, rgba(43, 37, 56, 0.9) 0%, rgba(61, 50, 81, 0.92) 60%, var(--hud-purple) 100%);
+}
+
+:root[data-theme="gta6"] .results-admin-title {
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--hud-lilac);
+}
+
+:root[data-theme="gta6"] .admin-winner-row {
+  border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+:root[data-theme="gta6"] .admin-winner-cat {
+  font-size: 0.95rem;
+  color: var(--hud-soft);
+}
+
+:root[data-theme="gta6"] .admin-winner-row.done .admin-winner-cat {
+  color: var(--hud-white);
+}
+
+:root[data-theme="gta6"] .admin-winner-row.done .admin-winner-cat::before {
+  color: var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .admin-winner-select {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--hud-white);
+  background: var(--hud-panel);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
 }

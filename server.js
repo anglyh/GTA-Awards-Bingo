@@ -884,6 +884,7 @@ function serializeRoomForClient(room, presence) {
     votingLocked: room.votingLocked || isVotingFinal(),
     votingFinal: isVotingFinal(),
     votingDeadline: LOCK_AT_MS,
+    ...serializeResults(room),
     boardLocked: isBoardLocked(),
     showStart: SHOW_START_MS,
     theme: room.theme || { ...THEME_PRESETS.tga },
@@ -906,6 +907,70 @@ function broadcastRoom(roomId) {
   scheduleSave();
 }
 
+function countWinners(room) {
+  return AWARDS_2026.filter((c) => room.winners && room.winners[c.id]).length;
+}
+
+function computeStandings(room) {
+  const scores = new Map();
+  const entryFor = (userId, snapshot) => {
+    if (!scores.has(userId)) {
+      scores.set(userId, {
+        userId,
+        name: (snapshot && snapshot.name) || 'Jugador',
+        color: (snapshot && snapshot.color) || ANON_COLOR,
+        avatarUrl: (snapshot && snapshot.avatarUrl) || null,
+        awards: 0,
+        cards: 0
+      });
+    }
+    return scores.get(userId);
+  };
+
+  for (const category of AWARDS_2026) {
+    const winner = room.winners[category.id];
+    for (const [userId, vote] of Object.entries(room.votes[category.id] || {})) {
+      if (!/^\d{5,25}$/.test(userId)) continue;
+      const entry = entryFor(userId, vote);
+      if (winner && vote && vote.nomineeId === winner) entry.awards++;
+    }
+  }
+  for (const cell of room.board) {
+    const placer = cell && cell.placedBy;
+    if (!placer || !/^\d{5,25}$/.test(String(placer.id))) continue;
+    const entry = entryFor(String(placer.id), placer);
+    if (cell.marked) entry.cards++;
+  }
+
+  const standings = [...scores.values()].map((entry) => {
+    const account = auth.toPublicUser(auth.getUser(entry.userId));
+    return {
+      ...entry,
+      name: account ? account.name : entry.name,
+      color: account ? account.color : entry.color,
+      avatarUrl: account ? account.avatarUrl : entry.avatarUrl,
+      total: entry.awards + entry.cards
+    };
+  });
+  standings.sort((a, b) => b.total - a.total || b.awards - a.awards || a.name.localeCompare(b.name));
+  let rank = 0;
+  standings.forEach((entry, idx) => {
+    if (idx === 0 || entry.total !== standings[idx - 1].total) rank = idx + 1;
+    entry.rank = rank;
+  });
+  return standings;
+}
+
+function serializeResults(room) {
+  return {
+    resultsPublished: Boolean(room.resultsPublished),
+    winnersCount: countWinners(room),
+    categoriesCount: AWARDS_2026.length,
+    correctCards: room.board.filter((c) => c && c.marked).length,
+    standings: room.resultsPublished ? computeStandings(room) : null
+  };
+}
+
 function broadcastVotes(roomId) {
   const room = rooms[roomId];
   if (!room) return;
@@ -915,7 +980,8 @@ function broadcastVotes(roomId) {
     winners: room.winners,
     votingLocked: room.votingLocked || isVotingFinal(),
     votingFinal: isVotingFinal(),
-    votingDeadline: LOCK_AT_MS
+    votingDeadline: LOCK_AT_MS,
+    ...serializeResults(room)
   });
   scheduleSave();
 }
@@ -1218,7 +1284,40 @@ io.on('connection', (socket) => {
     } else {
       room.winners[categoryId] = nomineeId;
     }
+    if (room.resultsPublished && countWinners(room) < AWARDS_2026.length) room.resultsPublished = false;
     broadcastVotes(currentRoomId);
+  });
+
+  onAdmin('awards:assignWinner', ({ categoryId, nomineeId } = {}) => {
+    if (!currentRoomId || !allowAction() || typeof categoryId !== 'string') return;
+    const category = AWARDS_2026.find((c) => c.id === categoryId);
+    if (!category) return;
+    const room = getOrCreateRoom(currentRoomId);
+    if (nomineeId === null || nomineeId === '') {
+      delete room.winners[categoryId];
+    } else {
+      if (typeof nomineeId !== 'string' || !category.nominees.some((n) => n.id === nomineeId)) return;
+      room.winners[categoryId] = nomineeId;
+    }
+    if (room.resultsPublished && countWinners(room) < AWARDS_2026.length) room.resultsPublished = false;
+    broadcastVotes(currentRoomId);
+  });
+
+  onAdmin('results:publish', ({ published } = {}) => {
+    if (!currentRoomId || !allowAction()) return;
+    const room = getOrCreateRoom(currentRoomId);
+    if (published) {
+      const missing = AWARDS_2026.length - countWinners(room);
+      if (missing > 0) {
+        socket.emit('toast', { message: `Faltan ${missing} categorías por marcar ganador` });
+        return;
+      }
+      room.resultsPublished = true;
+      room.resultsPublishedAt = Date.now();
+    } else {
+      room.resultsPublished = false;
+    }
+    broadcastRoom(currentRoomId);
   });
 
   onMember('card:add', ({ text, image, releaseDate, metacriticSlug, targetIndex } = {}, user) => {
@@ -1335,7 +1434,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  onMember('cell:toggle', ({ index } = {}) => {
+  onAdmin('cell:toggle', ({ index } = {}) => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     const idx = Number(index);
@@ -1537,8 +1636,8 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  onMember('board:clearMarks', (_payload, user) => {
-    if (!currentRoomId || !allowAction() || boardLockedFor(user, { adminAllowed: true })) return;
+  onAdmin('board:clearMarks', () => {
+    if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     room.board.forEach((cell) => {
       if (cell) cell.marked = false;
