@@ -464,11 +464,18 @@
     uploadImageBtn.classList.remove('has-file');
   }
 
-  function looksLikeImageUrl(raw) {
+  function isImageFile(file) {
+    if (!file) return false;
+    if (file.type && file.type.startsWith('image/')) return true;
+    return /\.(jpe?g|png|webp|gif|avif|bmp)$/i.test(file.name || '');
+  }
+
+  function looksLikeImageUrl(raw, allowAnyHttpUrl = false) {
     if (typeof raw !== 'string') return false;
     const trimmed = raw.trim();
     if (/^data:image\/(png|jpe?g|webp|gif|avif|bmp);base64,/i.test(trimmed)) return true;
     if (!/^https?:\/\/\S+$/i.test(trimmed)) return false;
+    if (allowAnyHttpUrl) return true;
     try {
       const u = new URL(trimmed);
       const path = u.pathname.toLowerCase();
@@ -504,37 +511,37 @@
     return null;
   }
 
-  function extractImageFromTransfer(dt) {
+  function extractImageFromTransfer(dt, { allowAnyHttpUrl = false } = {}) {
     if (!dt) return null;
     if (dt.items && dt.items.length) {
       for (const item of dt.items) {
-        if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+        if (item.kind === 'file') {
           const file = item.getAsFile();
-          if (file) return { kind: 'file', file };
+          if (isImageFile(file)) return { kind: 'file', file };
         }
       }
     }
     if (dt.files && dt.files.length) {
       for (const file of dt.files) {
-        if (file && file.type && file.type.startsWith('image/')) {
+        if (isImageFile(file)) {
           return { kind: 'file', file };
         }
       }
     }
+    const htmlSrc = extractImageSrcFromHtml(dt.getData('text/html') || '');
     const plain = (dt.getData('text/plain') || '').trim();
-    if (plain && looksLikeImageUrl(plain)) {
+    if (plain && looksLikeImageUrl(plain, allowAnyHttpUrl)) {
       return { kind: 'url', url: plain };
     }
     const uriList = (dt.getData('text/uri-list') || '')
       .split(/\r?\n/)
       .map((l) => l.trim())
       .find((l) => l && !l.startsWith('#'));
-    if (uriList && looksLikeImageUrl(uriList)) {
+    if (uriList && looksLikeImageUrl(uriList, allowAnyHttpUrl)) {
       return { kind: 'url', url: uriList };
     }
-    if (!plain || /^https?:\/\/\S+$/i.test(plain)) {
-      const htmlSrc = extractImageSrcFromHtml(dt.getData('text/html') || '');
-      if (htmlSrc) return { kind: 'url', url: htmlSrc };
+    if (htmlSrc) {
+      return { kind: 'url', url: htmlSrc };
     }
     return null;
   }
@@ -1794,7 +1801,7 @@
     input.addEventListener('blur', commit);
     input.addEventListener('click', (e) => e.stopPropagation());
     input.addEventListener('paste', async (e) => {
-      const extracted = extractImageFromTransfer(e.clipboardData);
+      const extracted = extractImageFromTransfer(e.clipboardData, { allowAnyHttpUrl: true });
       if (!extracted) return;
       e.preventDefault();
       e.stopPropagation();
@@ -2383,7 +2390,7 @@
           return;
         }
         if (cellData && !boardEditBlocked()) {
-          const extracted = extractImageFromTransfer(e.dataTransfer);
+          const extracted = extractImageFromTransfer(e.dataTransfer, { allowAnyHttpUrl: true });
           if (extracted) {
             try {
               const url = await uploadExtractedImage(extracted);
@@ -2946,7 +2953,7 @@
 
   cardInput.addEventListener('paste', async (e) => {
     const dt = e.clipboardData || window.clipboardData;
-    const extracted = extractImageFromTransfer(dt);
+    const extracted = extractImageFromTransfer(dt, { allowAnyHttpUrl: true });
     if (extracted) {
       e.preventDefault();
       await handlePendingImageUpload(extracted);
@@ -2967,15 +2974,22 @@
   document.addEventListener('paste', async (e) => {
     if (activeView !== 'bingo') return;
     if (e.target === cardInput) return;
-    const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
-    const isEditable =
-      tag === 'INPUT' ||
-      tag === 'TEXTAREA' ||
-      (e.target && e.target.isContentEditable);
-    if (isEditable) return;
 
-    const extracted = extractImageFromTransfer(e.clipboardData || window.clipboardData);
+    const dt = e.clipboardData || window.clipboardData;
+    const target = e.target;
+    const tag = target && target.tagName ? target.tagName.toUpperCase() : '';
+    const inputType = tag === 'INPUT' && target.type ? target.type.toLowerCase() : '';
+    const isTextInput =
+      (tag === 'INPUT' && !['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'color'].includes(inputType)) ||
+      tag === 'TEXTAREA' ||
+      Boolean(target && target.isContentEditable);
+
+    // If clipboard has an actual binary image file, always accept it on Bingo view
+    // (text inputs cannot receive binary image files anyway)
+    const extracted = extractImageFromTransfer(dt, { allowAnyHttpUrl: !isTextInput });
     if (!extracted) return;
+    if (isTextInput && extracted.kind !== 'file') return;
+
     e.preventDefault();
     await handlePendingImageUpload(extracted);
   });
@@ -2993,7 +3007,7 @@
   addCardForm.addEventListener('drop', async (e) => {
     if (draggingPayload) return;
     addCardForm.classList.remove('image-drag-over');
-    const extracted = extractImageFromTransfer(e.dataTransfer);
+    const extracted = extractImageFromTransfer(e.dataTransfer, { allowAnyHttpUrl: true });
     if (!extracted) return;
     e.preventDefault();
     e.stopPropagation();
