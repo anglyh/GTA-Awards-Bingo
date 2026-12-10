@@ -39,7 +39,14 @@
     return id;
   }
 
-  const localVoterId = getOrCreateVoterId();
+  let localVoterId = getOrCreateVoterId();
+
+  function setLocalVoterId(nextId) {
+    if (!nextId) return;
+    localVoterId = nextId;
+    try { localStorage.setItem(VOTER_ID_STORAGE_KEY, nextId); } catch {}
+    writeCookie(VOTER_ID_STORAGE_KEY, nextId);
+  }
 
   // DOM
   const appRoot = document.getElementById('appRoot');
@@ -76,6 +83,8 @@
   const nameModalForm = document.getElementById('nameModalForm');
   const cancelNameBtn = document.getElementById('cancelNameBtn');
   const playerNameInput = document.getElementById('playerNameInput');
+  const recoverProfileBox = document.getElementById('recoverProfileBox');
+  const recoverProfileChips = document.getElementById('recoverProfileChips');
   const selfColorDot = document.getElementById('selfColorDot');
   const toggleLockBtn = document.getElementById('toggleLockBtn');
   const segBtns = document.querySelectorAll('.seg-btn');
@@ -825,9 +834,49 @@
   }, { passive: true });
   document.addEventListener('mouseleave', () => socket.emit('cursor:leave'));
 
-  // Intuitive "Cambiar nombre" modal
+  // Intuitive "Cambiar nombre" + Profile Recovery modal
+  function renderRecoverProfiles() {
+    const profiles = (state && Array.isArray(state.knownProfiles)) ? state.knownProfiles : [];
+    if (!recoverProfileBox || !recoverProfileChips) return;
+    if (profiles.length === 0) {
+      recoverProfileBox.classList.add('hidden');
+      return;
+    }
+    recoverProfileBox.classList.remove('hidden');
+    recoverProfileChips.innerHTML = '';
+
+    profiles.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'recover-chip';
+      if (p.voterId === localVoterId) btn.classList.add('current');
+
+      const dot = document.createElement('span');
+      dot.className = 'recover-chip-dot';
+      dot.style.background = p.color || '#f3d98b';
+      const label = document.createElement('span');
+      label.textContent = p.voterId === localVoterId ? `${p.name} (Actual)` : p.name;
+      btn.append(dot, label);
+
+      btn.addEventListener('click', () => {
+        setLocalVoterId(p.voterId);
+        saveName(p.name);
+        socket.emit('room:join', {
+          roomId,
+          name: p.name,
+          voterId: p.voterId
+        });
+        closeNameModal();
+        showToast(`Perfil recuperado: ${p.name}`);
+      });
+
+      recoverProfileChips.appendChild(btn);
+    });
+  }
+
   function openNameModal() {
     playerNameInput.value = selfUser.name || getSavedName();
+    renderRecoverProfiles();
     nameModal.classList.remove('hidden');
     setTimeout(() => {
       playerNameInput.focus();

@@ -13,6 +13,8 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 const STORAGE_DIR = process.env.STORAGE_DIR || DATA_DIR;
 const DATA_FILE = path.join(STORAGE_DIR, 'rooms.json');
+const SEED_FILE = path.join(DATA_DIR, 'seed-rooms.json');
+const MIGRATION_VERSION = '2026-12-10-backup-v1';
 const AWARDS_IMG_CACHE_FILE = path.join(DATA_DIR, 'awards-images.json');
 const UPLOADS_DIR = path.join(__dirname, 'public', 'uploads');
 const CUSTOM_UPLOADS_DIR = process.env.UPLOADS_DIR || UPLOADS_DIR;
@@ -395,6 +397,53 @@ try {
   rooms = {};
 }
 
+// One-time idempotent migration from seed-rooms.json (preserves existing new votes)
+try {
+  if (fs.existsSync(SEED_FILE)) {
+    const seedRooms = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
+    let migratedAny = false;
+    for (const [roomId, seedRoom] of Object.entries(seedRooms)) {
+      if (!seedRoom || typeof seedRoom !== 'object') continue;
+      const existing = rooms[roomId];
+      if (!existing || existing.migratedFrom !== MIGRATION_VERSION) {
+        const mergedVotes = { ...(seedRoom.votes || {}) };
+        if (existing && existing.votes && typeof existing.votes === 'object') {
+          for (const [catId, catVotes] of Object.entries(existing.votes)) {
+            mergedVotes[catId] = { ...(mergedVotes[catId] || {}), ...(catVotes || {}) };
+          }
+        }
+        const mergedProfiles = {
+          ...(seedRoom.voterProfiles || {}),
+          ...((existing && existing.voterProfiles) || {})
+        };
+        const mergedHistory = [
+          ...((existing && Array.isArray(existing.voteHistory)) ? existing.voteHistory : []),
+          ...(Array.isArray(seedRoom.voteHistory) ? seedRoom.voteHistory : [])
+        ].slice(0, 100);
+
+        rooms[roomId] = {
+          ...seedRoom,
+          votes: mergedVotes,
+          voterProfiles: mergedProfiles,
+          voteHistory: mergedHistory,
+          winners: { ...(seedRoom.winners || {}), ...((existing && existing.winners) || {}) },
+          migratedFrom: MIGRATION_VERSION
+        };
+        migratedAny = true;
+      }
+    }
+    if (migratedAny) {
+      if (!fs.existsSync(STORAGE_DIR)) fs.mkdirSync(STORAGE_DIR, { recursive: true });
+      const tmp = `${DATA_FILE}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(rooms), 'utf8');
+      fs.renameSync(tmp, DATA_FILE);
+      console.log(`Estado migrado desde seed-rooms.json (${MIGRATION_VERSION})`);
+    }
+  }
+} catch (err) {
+  console.error('Error aplicando seed-rooms.json:', err.message);
+}
+
 let saveTimer = null;
 let isSaving = false;
 let savePending = false;
@@ -530,8 +579,8 @@ function sanitizeImageUrl(raw) {
   if (/^https:\/\/www\.metacritic\.com\/a\/img\//i.test(trimmed)) {
     return trimmed.slice(0, 300);
   }
-  if (/^\/uploads\/(?:defaults\/)?[a-zA-Z0-9._-]+$/.test(trimmed)) {
-    return trimmed.slice(0, 140);
+  if (/^\/uploads\/(?:(?:defaults|migrated)\/)?[a-zA-Z0-9._-]+$/.test(trimmed)) {
+    return trimmed.slice(0, 160);
   }
   return null;
 }
@@ -721,6 +770,27 @@ function getOrCreateRoom(roomId) {
   return rooms[id];
 }
 
+function getKnownProfiles(room) {
+  const map = new Map();
+  const profiles = room.voterProfiles || {};
+  for (const [voterId, info] of Object.entries(profiles)) {
+    if (info && info.name && !/^Jugador \d+$/i.test(info.name)) {
+      map.set(voterId, { voterId, name: info.name, color: info.color || '#f3d98b' });
+    }
+  }
+  // Also include any voter who cast votes
+  const votes = room.votes || {};
+  for (const catVotes of Object.values(votes)) {
+    if (!catVotes) continue;
+    for (const [voterId, v] of Object.entries(catVotes)) {
+      if (!map.has(voterId) && v && v.name) {
+        map.set(voterId, { voterId, name: v.name, color: v.color || '#f3d98b' });
+      }
+    }
+  }
+  return [...map.values()].slice(0, 30);
+}
+
 function serializeRoomForClient(room, presence) {
   return {
     id: room.id,
@@ -735,6 +805,7 @@ function serializeRoomForClient(room, presence) {
     theme: room.theme || { ...THEME_PRESETS.tga },
     radio: room.radio || createDefaultRadio(),
     live: serializeLive(room.live),
+    knownProfiles: getKnownProfiles(room),
     users: presence.users,
     participants: presence.participants
   };

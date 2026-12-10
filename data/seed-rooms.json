@@ -1,0 +1,2815 @@
+{
+  "principal": {
+    "id": "principal",
+    "title": "😎🍆🍑",
+    "size": 5,
+    "pool": [
+      {
+        "id": "def-s2-19",
+        "text": "GTA VI gana Mejor Creador de Contenido",
+        "image": "/uploads/defaults/set2-19.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s2-5",
+        "text": "GTA VI gana Mejor Equipo E-Sports",
+        "image": "/uploads/defaults/set2-5.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "9a86e71774d6",
+        "text": "Subnautica 2",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/7/2/7-1778786180.jpg",
+        "releaseDate": "TBA - Early Access",
+        "metacriticSlug": "subnautica-2",
+        "createdAt": 1796877328873
+      },
+      {
+        "id": "08a7a0b8e939",
+        "text": "Intergalactic: The Heretic Prophet",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1079129-59.jpg",
+        "releaseDate": "TBA",
+        "metacriticSlug": "intergalactic-the-heretic-prophet",
+        "createdAt": 1796877176942
+      },
+      {
+        "id": "def-s2-13",
+        "text": "Xbox no gana nada",
+        "image": "/uploads/defaults/set2-13.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "45ab3fa371d4",
+        "text": "Resident Evil 4: Gold Edition",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1282314-52.jpg",
+        "releaseDate": "2026-10-16",
+        "metacriticSlug": "resident-evil-4-gold-edition",
+        "createdAt": 1796881084583
+      },
+      {
+        "id": "bd0cd6f0c79d",
+        "text": "Resident Evil 4 (2005)",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/3/6-1-15522-13.jpg",
+        "releaseDate": "2005-01-11",
+        "metacriticSlug": "resident-evil-4-2005",
+        "createdAt": 1796881026941
+      },
+      {
+        "id": "def-s2-4",
+        "text": "GTA VI gana Mejor Película",
+        "image": "/uploads/defaults/set2-4.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-10",
+        "text": "Geoff mentions",
+        "image": "/uploads/defaults/set1-10.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-15",
+        "text": "Gene Hackerman",
+        "image": "/uploads/defaults/set1-15.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-7",
+        "text": "\"Apolitical\" clothing",
+        "image": "/uploads/defaults/set1-7.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "95613a0eb1ef",
+        "text": "Ghostlights",
+        "image": null,
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796877331965
+      },
+      {
+        "id": "d0befc1c6276",
+        "text": "Half-Life 3",
+        "image": null,
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796877195452
+      },
+      {
+        "id": "6db15110e458",
+        "text": "Persona 6",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1245616-59.jpg",
+        "releaseDate": "TBA",
+        "metacriticSlug": "persona-6",
+        "createdAt": 1796877091629
+      },
+      {
+        "id": "23a6910a2452",
+        "text": "The Legend of Zelda: Ocarina of Time",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/7/2/7-1788926816.jpg",
+        "releaseDate": "2026-11-05",
+        "metacriticSlug": "the-legend-of-zelda-ocarina-of-time-2026",
+        "createdAt": 1796877143616
+      },
+      {
+        "id": "ab346622fc22",
+        "text": "Mega Man: Dual Override",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1189398-59.jpg",
+        "releaseDate": "2027-06-30",
+        "metacriticSlug": "mega-man-dual-override",
+        "createdAt": 1796877392386
+      },
+      {
+        "id": "bedb0495589c",
+        "text": "Judas",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-908991-52.jpg",
+        "releaseDate": "TBA",
+        "metacriticSlug": "judas",
+        "createdAt": 1796877095529
+      },
+      {
+        "id": "0a91e6fa6d27",
+        "text": "Atelier Karia: The Night Kingdom & The Guide of Memories",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1246064-59.jpg",
+        "releaseDate": "2027-02-25",
+        "metacriticSlug": "atelier-karia-the-night-kingdom-and-the-guide-of",
+        "createdAt": 1796877140636
+      },
+      {
+        "id": "ce35f10dc31a",
+        "text": "Worms Crazy Golf",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-210539-52.jpg",
+        "releaseDate": "2011-10-18",
+        "metacriticSlug": "worms-crazy-golf",
+        "createdAt": 1796877129833
+      },
+      {
+        "id": "5fe8d65858a6",
+        "text": "Romancing SaGa 3: Destinies United",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1282324-52.jpg",
+        "releaseDate": "2027-02-04",
+        "metacriticSlug": "romancing-saga-3-destinies-united",
+        "createdAt": 1796877117569
+      },
+      {
+        "id": "c80ba265a2eb",
+        "text": "Metal Slug Ultimate Collection",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1282320-59.jpg",
+        "releaseDate": "2027-12-31",
+        "metacriticSlug": "metal-slug-ultimate-collection",
+        "createdAt": 1796877064919
+      },
+      {
+        "id": "d4a1267a4ef4",
+        "text": "Subnautica 2",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/7/2/7-1778786180.jpg",
+        "releaseDate": "TBA - Early Access",
+        "metacriticSlug": "subnautica-2",
+        "createdAt": 1796877067823
+      },
+      {
+        "id": "bf4edbeb302b",
+        "text": "jerk off",
+        "image": null,
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796876542897
+      },
+      {
+        "id": "680d0a3fc499",
+        "text": "salen tetas",
+        "createdAt": 1796875978572
+      },
+      {
+        "id": "def-s1-1",
+        "text": "Mass Effect saved",
+        "image": "/uploads/defaults/set1-1.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-2",
+        "text": "The Duskbloods",
+        "image": "/uploads/defaults/set1-2.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-3",
+        "text": "Non gacha wins Players Choice",
+        "image": "/uploads/defaults/set1-3.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-4",
+        "text": "FromSoftware literally anything",
+        "image": "/uploads/defaults/set1-4.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-8",
+        "text": "inFAMOUS remake",
+        "image": "/uploads/defaults/set1-8.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-9",
+        "text": "It's about persistence",
+        "image": "/uploads/defaults/set1-9.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-13",
+        "text": "Geoff",
+        "image": "/uploads/defaults/set1-13.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-14",
+        "text": "Gamescom NA announced",
+        "image": "/uploads/defaults/set1-14.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-16",
+        "text": "Sheep on stage",
+        "image": "/uploads/defaults/set1-16.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-17",
+        "text": "ZAERITH reunion in trailer",
+        "image": "/uploads/defaults/set1-17.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-18",
+        "text": "New game by Mobius",
+        "image": "/uploads/defaults/set1-18.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-19",
+        "text": "Little Devil Inside still in development",
+        "image": "/uploads/defaults/set1-19.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-20",
+        "text": "13 Versus (Verum Rex counts)",
+        "image": "/uploads/defaults/set1-20.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-23",
+        "text": "Final Fantasy XVII",
+        "image": "/uploads/defaults/set1-23.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-24",
+        "text": "Any mention of Silksong",
+        "image": "/uploads/defaults/set1-24.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s1-25",
+        "text": "GTA VI doesn't sweep",
+        "image": "/uploads/defaults/set1-25.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s2-1",
+        "text": "GTA VI gana GOTY",
+        "image": "/uploads/defaults/set2-1.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s2-2",
+        "text": "GTA VI gana Mejor Juego Familiar",
+        "image": "/uploads/defaults/set2-2.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s2-3",
+        "text": "GTA VI gana Mejor Adaptación",
+        "image": "/uploads/defaults/set2-3.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s2-6",
+        "text": "Se anuncia juego como servicio nuevo",
+        "image": "/uploads/defaults/set2-6.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s2-7",
+        "text": "Zelda Trailer",
+        "image": "/uploads/defaults/set2-7.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s2-8",
+        "text": "\"Solo me invitaste para burlarte de mi\"",
+        "image": "/uploads/defaults/set2-8.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s2-10",
+        "text": "Se anuncia juego y se cancela meses después",
+        "image": "/uploads/defaults/set2-10.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s2-11",
+        "text": "El de la flauta toca la Ocarina",
+        "image": "/uploads/defaults/set2-11.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      },
+      {
+        "id": "def-s2-14",
+        "text": "PS5 gana premio en digital",
+        "image": "/uploads/defaults/set2-14.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546
+      }
+    ],
+    "board": [
+      {
+        "id": "85c4cfb78fe5",
+        "text": "Final Fantasy VII Revelation - Story DLC 2: Vincent & the Turks",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1282826-59.jpg",
+        "releaseDate": "2027-12-31",
+        "metacriticSlug": "final-fantasy-vii-revelation-story-dlc-2-vincent",
+        "createdAt": 1796877207846,
+        "marked": false
+      },
+      {
+        "id": "48344de627b7",
+        "text": "Persona 6",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1245616-59.jpg",
+        "releaseDate": "TBA",
+        "metacriticSlug": "persona-6",
+        "createdAt": 1796877357772,
+        "marked": false
+      },
+      {
+        "id": "def-s2-17",
+        "text": "Se anuncia juego hecho con IA",
+        "image": "/uploads/defaults/set2-17.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546,
+        "marked": false
+      },
+      {
+        "id": "def-s2-9",
+        "text": "La venganza de Kojima",
+        "image": "/uploads/defaults/set2-9.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546,
+        "marked": false
+      },
+      {
+        "id": "34edf10c7e54",
+        "text": "resident evil mejor peli",
+        "image": "/uploads/migrated/custom-1796881077590-1a46a454.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796881083478,
+        "marked": false
+      },
+      {
+        "id": "3cf6136c9c23",
+        "text": "The Duskbloods",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/7/2/7-1787246452.jpg",
+        "releaseDate": "TBA",
+        "metacriticSlug": "the-duskbloods",
+        "createdAt": 1796877358344,
+        "marked": false
+      },
+      {
+        "id": "3fe51f5a3a21",
+        "text": "Pokemon Winds",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1210113-59.jpg",
+        "releaseDate": "TBA 2027",
+        "metacriticSlug": "pokemon-winds",
+        "createdAt": 1796877114400,
+        "marked": false
+      },
+      {
+        "id": "871e3c68dfb7",
+        "text": "Metroid Ravenous",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/7/2/7-1788982701.jpg",
+        "releaseDate": "2027-01-28",
+        "metacriticSlug": "metroid-ravenous",
+        "createdAt": 1796877100832,
+        "marked": false
+      },
+      {
+        "id": "e994214d702c",
+        "text": "Marvel's Blade",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-987970-59.jpg",
+        "releaseDate": "TBA",
+        "metacriticSlug": "marvels-blade",
+        "createdAt": 1796877054955,
+        "marked": false
+      },
+      {
+        "id": "17ee86d5829b",
+        "text": "persona 1 y 2",
+        "image": "/uploads/migrated/custom-1796883630211-45676700.webp",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796883632848,
+        "marked": false
+      },
+      {
+        "id": "def-s1-5",
+        "text": "Wolverine wins Best Accessibility",
+        "image": "/uploads/defaults/set1-5.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546,
+        "marked": false
+      },
+      {
+        "id": "aa79498c2785",
+        "text": "Okami Sequel",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1079128-59.jpg",
+        "releaseDate": "TBA",
+        "metacriticSlug": "okami-sequel",
+        "createdAt": 1796877101005,
+        "marked": false
+      },
+      {
+        "id": "91c4da67d10f",
+        "text": "Atelier Karia: The Night Kingdom & The Guide of Memories",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1246064-59.jpg",
+        "releaseDate": "2027-02-25",
+        "metacriticSlug": "atelier-karia-the-night-kingdom-and-the-guide-of",
+        "createdAt": 1796877158045,
+        "marked": false
+      },
+      {
+        "id": "def-s1-6",
+        "text": "Beyond Good & Evil 2",
+        "image": "/uploads/defaults/set1-6.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546,
+        "marked": false
+      },
+      {
+        "id": "665ed9e77565",
+        "text": "Pokemon Waves",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1210114-59.jpg",
+        "releaseDate": "TBA 2027",
+        "metacriticSlug": "pokemon-waves",
+        "createdAt": 1796877188104,
+        "marked": false
+      },
+      {
+        "id": "5c5ab101edf9",
+        "text": "getea 6 no gana goty",
+        "image": "/uploads/migrated/custom-1796881336223-c24bf4b7.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796881344135,
+        "marked": false
+      },
+      {
+        "id": "f11feb418ffb",
+        "text": "Forest 3",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1189377-59.jpg",
+        "releaseDate": "TBA",
+        "metacriticSlug": "forest-3",
+        "createdAt": 1796877267752,
+        "marked": false
+      },
+      {
+        "id": "0561ad179c8a",
+        "text": "Metal Slug Ultimate Collection",
+        "image": "https://www.metacritic.com/a/img/catalog/provider/6/12/6-1-1282320-59.jpg",
+        "releaseDate": "2027-12-31",
+        "metacriticSlug": "metal-slug-ultimate-collection",
+        "createdAt": 1796877230601,
+        "marked": false
+      },
+      {
+        "id": "def-s2-16",
+        "text": "Nintendo pierde en su categoría (Familiar)",
+        "image": "/uploads/defaults/set2-16.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546,
+        "marked": false
+      },
+      {
+        "id": "def-s1-12",
+        "text": "Jak IV",
+        "image": "/uploads/defaults/set1-12.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546,
+        "marked": false
+      },
+      {
+        "id": "def-s1-11",
+        "text": "Half-Life 3",
+        "image": "/uploads/defaults/set1-11.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546,
+        "marked": false
+      },
+      {
+        "id": "def-s1-22",
+        "text": "Elden Ring movie trailer",
+        "image": "/uploads/defaults/set1-22.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546,
+        "marked": false
+      },
+      {
+        "id": "6a0d4cc4e397",
+        "text": "Nodusfall",
+        "image": "/uploads/migrated/custom-1796883908255-006850e7.webp",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796883912546,
+        "marked": false
+      },
+      {
+        "id": "def-s2-12",
+        "text": "Xbox no gana nada, otra vez",
+        "image": "/uploads/defaults/set2-12.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546,
+        "marked": false
+      },
+      {
+        "id": "def-s2-15",
+        "text": "GTA VI gana Mejor Debut Indie",
+        "image": "/uploads/defaults/set2-15.jpg",
+        "releaseDate": null,
+        "metacriticSlug": null,
+        "createdAt": 1796880568546,
+        "marked": false
+      }
+    ],
+    "votes": {
+      "game-of-the-year": {
+        "v_q33b7e69mxh2rct0": {
+          "nomineeId": "goty-gtavi",
+          "name": "Puk",
+          "color": "#f3d98b",
+          "updatedAt": 1796878028500
+        },
+        "v_m0vrdj5emxh2reey": {
+          "nomineeId": "goty-gtavi",
+          "name": "jesus jey mendez",
+          "color": "#f472b6",
+          "updatedAt": 1796878334196
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "goty-zelda-oot",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878394235
+        },
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "goty-gtavi",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878815429
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "goty-re-requiem",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881649442
+        }
+      },
+      "best-game-direction": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "dir-re-requiem",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878327184
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "dir-pbz",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878429438
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "dir-pbz",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881713633
+        }
+      },
+      "best-narrative": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "nar-control",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878335876
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "nar-dawnwalker",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878438362
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "nar-control",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881755898
+        }
+      },
+      "best-art-direction": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "art-zelda-oot",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878342731
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "art-control",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878447040
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "art-zelda-oot",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881762283
+        }
+      },
+      "best-score-music": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "mus-zelda-oot",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878349426
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "mus-zelda-oot",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878454103
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "mus-gtavi",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881770439
+        }
+      },
+      "best-audio-design": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "aud-gtavi",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878355090
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "aud-sw-racer",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878464451
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "aud-sw-racer",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881787798
+        }
+      },
+      "best-performance": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "perf-manni",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878363216
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "perf-angela",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878477610
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "perf-angela",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881806642
+        }
+      },
+      "most-anticipated": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "ant-witcher4",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878374023
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "ant-re-veronica",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878489019
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "ant-re-veronica",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882473881
+        }
+      },
+      "best-action": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "act-pbz",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878398549
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "act-onimusha",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878502226
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "act-onimusha",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882447809
+        }
+      },
+      "best-action-adventure": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "aa-zelda-oot",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878425606
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "aa-gtavi",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878517716
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "aa-zelda-oot",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881850069
+        }
+      },
+      "best-rpg": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "rpg-ffres",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878434159
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "rpg-trails2",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878533375
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "rpg-ffres",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881869253
+        }
+      },
+      "best-independent": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "ind-bigwalk",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878442208
+        },
+        "v_m0vrdj5emxh2reey": {
+          "nomineeId": "ind-bigwalk",
+          "name": "jesus jey mendez",
+          "color": "#f472b6",
+          "updatedAt": 1796878507014
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "ind-bigwalk",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878538502
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "ind-bigwalk",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881884795
+        }
+      },
+      "best-debut-indie": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "deb-dressmaker",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878458132
+        },
+        "v_m0vrdj5emxh2reey": {
+          "nomineeId": "deb-dressmaker",
+          "name": "jesus jey mendez",
+          "color": "#f472b6",
+          "updatedAt": 1796878486603
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "deb-dressmaker",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878567142
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "deb-dressmaker",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881894298
+        }
+      },
+      "best-fighting": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "fig-mha",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878465910
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "fig-tokon",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878577666
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "fig-2xko",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881908862
+        }
+      },
+      "best-family": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "fam-yoshi",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878478511
+        },
+        "v_m0vrdj5emxh2reey": {
+          "nomineeId": "fam-bigwalk",
+          "name": "jesus jey mendez",
+          "color": "#f472b6",
+          "updatedAt": 1796878497382
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "fam-pokopia",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878585085
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "fam-pokopia",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881924451
+        }
+      },
+      "best-sim-strategy": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "sim-pokopia",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878488023
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "sim-mewgenics",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878596426
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "sim-pokopia",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881931967
+        }
+      },
+      "best-sports-racing": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "spr-fh6",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878495804
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "spr-fh6",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878601759
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "spr-eafc27",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881958865
+        }
+      },
+      "best-multiplayer": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "mp-bigwalk",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878507069
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "mp-bigwalk",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878610701
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "mp-bigwalk",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881964038
+        }
+      },
+      "best-mobile": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "mob-endfield",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878513574
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "mob-endfield",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878624973
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "mob-endfield",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881972021
+        }
+      },
+      "best-vr-ar": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "vr-lnvr",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878520075
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "vr-forefront",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878635575
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "vr-tmnt",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881983482
+        }
+      },
+      "games-for-impact": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "imp-bigwalk",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878525116
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "imp-bigwalk",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878640905
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "imp-bigwalk",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796881990844
+        }
+      },
+      "best-ongoing": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "ong-fortnite",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878531109
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "ong-nms",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878654256
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "ong-nms",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882004682
+        }
+      },
+      "best-community-support": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "com-nms",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878537425
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "com-nms",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878661090
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "com-nms",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882020942
+        }
+      },
+      "innovation-accessibility": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "acc-rhythm",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878565009
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "acc-fh6",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878674629
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "acc-rhythm",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882027750
+        }
+      },
+      "best-adaptation": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "adp-mario",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878582570
+        },
+        "v_m0vrdj5emxh2reey": {
+          "nomineeId": "adp-re",
+          "name": "jesus jey mendez",
+          "color": "#f472b6",
+          "updatedAt": 1796878602330
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "adp-re",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878683325
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "adp-edgerunners2",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882059906
+        }
+      },
+      "best-user-creation": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "uc-bg3",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878599691
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "uc-ttk",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878711122
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "uc-bg3",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882067264
+        }
+      },
+      "content-creator": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "cc-speed",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878603909
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "cc-speed",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878716739
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "cc-speed",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882073818
+        }
+      },
+      "best-esports-game": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "esg-lol",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878635191
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "esg-lol",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878724415
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "esg-lol",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882080335
+        }
+      },
+      "best-esports-team": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "est-geng",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878640700
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "est-geng",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878735916
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "est-spirit",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882086971
+        }
+      },
+      "best-esports-athlete": {
+        "v_42l9fryvmxh2xwz6": {
+          "nomineeId": "esa-chovy",
+          "name": "white",
+          "color": "#60a5fa",
+          "updatedAt": 1796878643736
+        },
+        "v_m0ocv7fjmxh2yppc": {
+          "nomineeId": "esa-chovy",
+          "name": "mineral",
+          "color": "#34d399",
+          "updatedAt": 1796878751756
+        },
+        "v_qyv8n88cmxh4vmhj": {
+          "nomineeId": "esa-yatoro",
+          "name": "mey",
+          "color": "#34d399",
+          "updatedAt": 1796882093444
+        }
+      }
+    },
+    "voteHistory": [
+      {
+        "id": "1e338d7a453c",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "most-anticipated",
+        "categoryName": "Most Anticipated Game",
+        "nomineeId": "ant-re-veronica",
+        "nomineeName": "Resident Evil: Veronica",
+        "action": "vote",
+        "timestamp": 1796882473881
+      },
+      {
+        "id": "321230bd643d",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-action",
+        "categoryName": "Best Action Game",
+        "nomineeId": "act-onimusha",
+        "nomineeName": "Onimusha: Way of the Sword",
+        "action": "vote",
+        "timestamp": 1796882447809
+      },
+      {
+        "id": "29cc6ff738b5",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-esports-athlete",
+        "categoryName": "Best Esports Athlete",
+        "nomineeId": "esa-yatoro",
+        "nomineeName": "Yatoro",
+        "action": "vote",
+        "timestamp": 1796882093445
+      },
+      {
+        "id": "7949c225d1b2",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-esports-team",
+        "categoryName": "Best Esports Team",
+        "nomineeId": "est-spirit",
+        "nomineeName": "Team Spirit",
+        "action": "vote",
+        "timestamp": 1796882086971
+      },
+      {
+        "id": "cb9c916d7bf9",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-esports-game",
+        "categoryName": "Best Esports Game",
+        "nomineeId": "esg-lol",
+        "nomineeName": "League of Legends",
+        "action": "vote",
+        "timestamp": 1796882080335
+      },
+      {
+        "id": "661b39150e7e",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "content-creator",
+        "categoryName": "Content Creator of the Year",
+        "nomineeId": "cc-speed",
+        "nomineeName": "iShowSpeed",
+        "action": "vote",
+        "timestamp": 1796882073818
+      },
+      {
+        "id": "cd2d2bd72bed",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-user-creation",
+        "categoryName": "Best User Creation",
+        "nomineeId": "uc-bg3",
+        "nomineeName": "A Dream of Silence: Revamped",
+        "action": "vote",
+        "timestamp": 1796882067264
+      },
+      {
+        "id": "0f80634c241a",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-adaptation",
+        "categoryName": "Best Adaptation",
+        "nomineeId": "adp-edgerunners2",
+        "nomineeName": "Cyberpunk: Edgerunners (S2)",
+        "action": "vote",
+        "timestamp": 1796882059906
+      },
+      {
+        "id": "167a793b7ad6",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "innovation-accessibility",
+        "categoryName": "Innovation in Accessibility",
+        "nomineeId": "acc-rhythm",
+        "nomineeName": "Rhythm Heaven Groove",
+        "action": "vote",
+        "timestamp": 1796882027750
+      },
+      {
+        "id": "a5871e78aba9",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-community-support",
+        "categoryName": "Best Community Support",
+        "nomineeId": "com-nms",
+        "nomineeName": "No Man's Sky",
+        "action": "vote",
+        "timestamp": 1796882020942
+      },
+      {
+        "id": "8d1af09a1d5f",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-ongoing",
+        "categoryName": "Best Ongoing Game",
+        "nomineeId": "ong-nms",
+        "nomineeName": "No Man's Sky",
+        "action": "vote",
+        "timestamp": 1796882004682
+      },
+      {
+        "id": "1e0aede64953",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "games-for-impact",
+        "categoryName": "Games for Impact",
+        "nomineeId": "imp-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796881990844
+      },
+      {
+        "id": "2032d44fe49d",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-vr-ar",
+        "categoryName": "Best VR / AR Game",
+        "nomineeId": "vr-tmnt",
+        "nomineeName": "TMNT: Empire City",
+        "action": "vote",
+        "timestamp": 1796881983482
+      },
+      {
+        "id": "9aedb1594df3",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-mobile",
+        "categoryName": "Best Mobile Game",
+        "nomineeId": "mob-endfield",
+        "nomineeName": "Arknights: Endfield",
+        "action": "vote",
+        "timestamp": 1796881972021
+      },
+      {
+        "id": "0d7bd4ab061d",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-multiplayer",
+        "categoryName": "Best Multiplayer",
+        "nomineeId": "mp-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796881964038
+      },
+      {
+        "id": "6b6c89bd6bfe",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-sports-racing",
+        "categoryName": "Best Sports / Racing",
+        "nomineeId": "spr-eafc27",
+        "nomineeName": "EA Sports FC 27",
+        "action": "vote",
+        "timestamp": 1796881958865
+      },
+      {
+        "id": "d2ec6015892f",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-sim-strategy",
+        "categoryName": "Best Sim / Strategy",
+        "nomineeId": "sim-pokopia",
+        "nomineeName": "Pokémon Pokopia",
+        "action": "vote",
+        "timestamp": 1796881931967
+      },
+      {
+        "id": "e48a03cbe9eb",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-family",
+        "categoryName": "Best Family Game",
+        "nomineeId": "fam-pokopia",
+        "nomineeName": "Pokémon Pokopia",
+        "action": "vote",
+        "timestamp": 1796881924451
+      },
+      {
+        "id": "65a44dc19298",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-fighting",
+        "categoryName": "Best Fighting Game",
+        "nomineeId": "fig-2xko",
+        "nomineeName": "2XKO",
+        "action": "vote",
+        "timestamp": 1796881908862
+      },
+      {
+        "id": "c8017187412f",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-debut-indie",
+        "categoryName": "Best Debut Indie Game",
+        "nomineeId": "deb-dressmaker",
+        "nomineeName": "Dressmaker",
+        "action": "vote",
+        "timestamp": 1796881894298
+      },
+      {
+        "id": "39b6b285eb08",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-independent",
+        "categoryName": "Best Independent Game",
+        "nomineeId": "ind-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796881884795
+      },
+      {
+        "id": "671a3336d69a",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-rpg",
+        "categoryName": "Best Role-Playing Game",
+        "nomineeId": "rpg-ffres",
+        "nomineeName": "Final Fantasy Resonance",
+        "action": "vote",
+        "timestamp": 1796881869254
+      },
+      {
+        "id": "00a480714695",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-action-adventure",
+        "categoryName": "Best Action / Adventure",
+        "nomineeId": "aa-zelda-oot",
+        "nomineeName": "The Legend of Zelda: Ocarina of Time",
+        "action": "vote",
+        "timestamp": 1796881850070
+      },
+      {
+        "id": "343dc31ca328",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-performance",
+        "categoryName": "Best Performance",
+        "nomineeId": "perf-angela",
+        "nomineeName": "Angela Sant'Albano",
+        "action": "vote",
+        "timestamp": 1796881806642
+      },
+      {
+        "id": "12d5285e24aa",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-audio-design",
+        "categoryName": "Best Audio Design",
+        "nomineeId": "aud-sw-racer",
+        "nomineeName": "Star Wars: Galactic Racer",
+        "action": "vote",
+        "timestamp": 1796881787798
+      },
+      {
+        "id": "6784db52aab6",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-audio-design",
+        "categoryName": "Best Audio Design",
+        "nomineeId": "aud-ace8",
+        "nomineeName": "Ace Combat 8: Wings of Theve",
+        "action": "vote",
+        "timestamp": 1796881785277
+      },
+      {
+        "id": "4b42f45dc843",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-score-music",
+        "categoryName": "Best Score and Music",
+        "nomineeId": "mus-gtavi",
+        "nomineeName": "Grand Theft Auto VI",
+        "action": "vote",
+        "timestamp": 1796881770439
+      },
+      {
+        "id": "b8de79e20989",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-art-direction",
+        "categoryName": "Best Art Direction",
+        "nomineeId": "art-zelda-oot",
+        "nomineeName": "The Legend of Zelda: Ocarina of Time",
+        "action": "vote",
+        "timestamp": 1796881762283
+      },
+      {
+        "id": "83ddcfd26758",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-narrative",
+        "categoryName": "Best Narrative",
+        "nomineeId": "nar-control",
+        "nomineeName": "Control Resonant",
+        "action": "vote",
+        "timestamp": 1796881755898
+      },
+      {
+        "id": "68be284a8199",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-game-direction",
+        "categoryName": "Best Game Direction",
+        "nomineeId": "dir-pbz",
+        "nomineeName": "Phantom Blade Zero",
+        "action": "vote",
+        "timestamp": 1796881713633
+      },
+      {
+        "id": "9e6bdf1c9d5f",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "best-game-direction",
+        "categoryName": "Best Game Direction",
+        "nomineeId": "dir-re-requiem",
+        "nomineeName": "Resident Evil Requiem",
+        "action": "vote",
+        "timestamp": 1796881709459
+      },
+      {
+        "id": "8dcbac9b1e03",
+        "voterId": "v_qyv8n88cmxh4vmhj",
+        "name": "mey",
+        "color": "#34d399",
+        "categoryId": "game-of-the-year",
+        "categoryName": "Game of the Year",
+        "nomineeId": "goty-re-requiem",
+        "nomineeName": "Resident Evil Requiem",
+        "action": "vote",
+        "timestamp": 1796881649442
+      },
+      {
+        "id": "7dc7a40b4d91",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "game-of-the-year",
+        "categoryName": "Game of the Year",
+        "nomineeId": "goty-gtavi",
+        "nomineeName": "Grand Theft Auto VI",
+        "action": "vote",
+        "timestamp": 1796878815429
+      },
+      {
+        "id": "59b74d597893",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "game-of-the-year",
+        "categoryName": "Game of the Year",
+        "nomineeId": "goty-gtavi",
+        "nomineeName": "Grand Theft Auto VI",
+        "action": "remove",
+        "timestamp": 1796878814958
+      },
+      {
+        "id": "5721c472430e",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-esports-athlete",
+        "categoryName": "Best Esports Athlete",
+        "nomineeId": "esa-chovy",
+        "nomineeName": "Chovy",
+        "action": "vote",
+        "timestamp": 1796878751756
+      },
+      {
+        "id": "f96bee88e86e",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-esports-athlete",
+        "categoryName": "Best Esports Athlete",
+        "nomineeId": "esa-erde",
+        "nomineeName": "erde",
+        "action": "vote",
+        "timestamp": 1796878748625
+      },
+      {
+        "id": "03de717f2320",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-esports-team",
+        "categoryName": "Best Esports Team",
+        "nomineeId": "est-geng",
+        "nomineeName": "Gen.G",
+        "action": "vote",
+        "timestamp": 1796878735916
+      },
+      {
+        "id": "5e6a82bee601",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-esports-game",
+        "categoryName": "Best Esports Game",
+        "nomineeId": "esg-lol",
+        "nomineeName": "League of Legends",
+        "action": "vote",
+        "timestamp": 1796878724415
+      },
+      {
+        "id": "7a38ec6bafa5",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "content-creator",
+        "categoryName": "Content Creator of the Year",
+        "nomineeId": "cc-speed",
+        "nomineeName": "iShowSpeed",
+        "action": "vote",
+        "timestamp": 1796878716739
+      },
+      {
+        "id": "6e3dc062f1ce",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-user-creation",
+        "categoryName": "Best User Creation",
+        "nomineeId": "uc-ttk",
+        "nomineeName": "TTK Testing",
+        "action": "vote",
+        "timestamp": 1796878711122
+      },
+      {
+        "id": "2bcafcba04fb",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-adaptation",
+        "categoryName": "Best Adaptation",
+        "nomineeId": "adp-re",
+        "nomineeName": "Resident Evil",
+        "action": "vote",
+        "timestamp": 1796878683325
+      },
+      {
+        "id": "d5d69f62cf65",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "innovation-accessibility",
+        "categoryName": "Innovation in Accessibility",
+        "nomineeId": "acc-fh6",
+        "nomineeName": "Forza Horizon 6",
+        "action": "vote",
+        "timestamp": 1796878674629
+      },
+      {
+        "id": "e24dfb0064f7",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-community-support",
+        "categoryName": "Best Community Support",
+        "nomineeId": "com-nms",
+        "nomineeName": "No Man's Sky",
+        "action": "vote",
+        "timestamp": 1796878661090
+      },
+      {
+        "id": "df9a36d9ab01",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-ongoing",
+        "categoryName": "Best Ongoing Game",
+        "nomineeId": "ong-nms",
+        "nomineeName": "No Man's Sky",
+        "action": "vote",
+        "timestamp": 1796878654256
+      },
+      {
+        "id": "6383f63a4742",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-esports-athlete",
+        "categoryName": "Best Esports Athlete",
+        "nomineeId": "esa-chovy",
+        "nomineeName": "Chovy",
+        "action": "vote",
+        "timestamp": 1796878643736
+      },
+      {
+        "id": "2650644a8c3b",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "games-for-impact",
+        "categoryName": "Games for Impact",
+        "nomineeId": "imp-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796878640905
+      },
+      {
+        "id": "31e034e3b5d8",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-esports-team",
+        "categoryName": "Best Esports Team",
+        "nomineeId": "est-geng",
+        "nomineeName": "Gen.G",
+        "action": "vote",
+        "timestamp": 1796878640700
+      },
+      {
+        "id": "9e0feaebd2cd",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-vr-ar",
+        "categoryName": "Best VR / AR Game",
+        "nomineeId": "vr-forefront",
+        "nomineeName": "Forefront",
+        "action": "vote",
+        "timestamp": 1796878635575
+      },
+      {
+        "id": "b2e12879fa72",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-esports-game",
+        "categoryName": "Best Esports Game",
+        "nomineeId": "esg-lol",
+        "nomineeName": "League of Legends",
+        "action": "vote",
+        "timestamp": 1796878635191
+      },
+      {
+        "id": "02e8d6a1ee3c",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-mobile",
+        "categoryName": "Best Mobile Game",
+        "nomineeId": "mob-endfield",
+        "nomineeName": "Arknights: Endfield",
+        "action": "vote",
+        "timestamp": 1796878624973
+      },
+      {
+        "id": "e493f0249dfa",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-multiplayer",
+        "categoryName": "Best Multiplayer",
+        "nomineeId": "mp-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796878610701
+      },
+      {
+        "id": "e09dcd00eb57",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "content-creator",
+        "categoryName": "Content Creator of the Year",
+        "nomineeId": "cc-speed",
+        "nomineeName": "iShowSpeed",
+        "action": "vote",
+        "timestamp": 1796878603909
+      },
+      {
+        "id": "15cd535fd086",
+        "voterId": "v_m0vrdj5emxh2reey",
+        "name": "jesus jey mendez",
+        "color": "#f472b6",
+        "categoryId": "best-adaptation",
+        "categoryName": "Best Adaptation",
+        "nomineeId": "adp-re",
+        "nomineeName": "Resident Evil",
+        "action": "vote",
+        "timestamp": 1796878602330
+      },
+      {
+        "id": "6614d23896ea",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-sports-racing",
+        "categoryName": "Best Sports / Racing",
+        "nomineeId": "spr-fh6",
+        "nomineeName": "Forza Horizon 6",
+        "action": "vote",
+        "timestamp": 1796878601759
+      },
+      {
+        "id": "c9b5dbb72a0c",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-user-creation",
+        "categoryName": "Best User Creation",
+        "nomineeId": "uc-bg3",
+        "nomineeName": "A Dream of Silence: Revamped",
+        "action": "vote",
+        "timestamp": 1796878599691
+      },
+      {
+        "id": "d6b68da2f2b2",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-sim-strategy",
+        "categoryName": "Best Sim / Strategy",
+        "nomineeId": "sim-mewgenics",
+        "nomineeName": "Mewgenics",
+        "action": "vote",
+        "timestamp": 1796878596426
+      },
+      {
+        "id": "f71374705a4b",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-family",
+        "categoryName": "Best Family Game",
+        "nomineeId": "fam-pokopia",
+        "nomineeName": "Pokémon Pokopia",
+        "action": "vote",
+        "timestamp": 1796878585085
+      },
+      {
+        "id": "f25ded06d033",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-adaptation",
+        "categoryName": "Best Adaptation",
+        "nomineeId": "adp-mario",
+        "nomineeName": "The Super Mario Galaxy Movie",
+        "action": "vote",
+        "timestamp": 1796878582570
+      },
+      {
+        "id": "49ae3620108e",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-fighting",
+        "categoryName": "Best Fighting Game",
+        "nomineeId": "fig-tokon",
+        "nomineeName": "Marvel Tōkon: Fighting Souls",
+        "action": "vote",
+        "timestamp": 1796878577666
+      },
+      {
+        "id": "145cccd2669c",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-debut-indie",
+        "categoryName": "Best Debut Indie Game",
+        "nomineeId": "deb-dressmaker",
+        "nomineeName": "Dressmaker",
+        "action": "vote",
+        "timestamp": 1796878567142
+      },
+      {
+        "id": "919f76906cf8",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "innovation-accessibility",
+        "categoryName": "Innovation in Accessibility",
+        "nomineeId": "acc-rhythm",
+        "nomineeName": "Rhythm Heaven Groove",
+        "action": "vote",
+        "timestamp": 1796878565009
+      },
+      {
+        "id": "2e6a3acd7003",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "innovation-accessibility",
+        "categoryName": "Innovation in Accessibility",
+        "nomineeId": "acc-fh6",
+        "nomineeName": "Forza Horizon 6",
+        "action": "vote",
+        "timestamp": 1796878547784
+      },
+      {
+        "id": "ccc68ff7c99a",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "innovation-accessibility",
+        "categoryName": "Innovation in Accessibility",
+        "nomineeId": "acc-acbf",
+        "nomineeName": "Assassin's Creed Black Flag Resynced",
+        "action": "vote",
+        "timestamp": 1796878546325
+      },
+      {
+        "id": "6562f97f452a",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-independent",
+        "categoryName": "Best Independent Game",
+        "nomineeId": "ind-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796878538502
+      },
+      {
+        "id": "cbea48e7ffd1",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-community-support",
+        "categoryName": "Best Community Support",
+        "nomineeId": "com-nms",
+        "nomineeName": "No Man's Sky",
+        "action": "vote",
+        "timestamp": 1796878537425
+      },
+      {
+        "id": "7d1aa15e157a",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-community-support",
+        "categoryName": "Best Community Support",
+        "nomineeId": "com-crimson",
+        "nomineeName": "Crimson Desert",
+        "action": "vote",
+        "timestamp": 1796878536749
+      },
+      {
+        "id": "d60bc741c2bb",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-rpg",
+        "categoryName": "Best Role-Playing Game",
+        "nomineeId": "rpg-trails2",
+        "nomineeName": "Trails in the Sky 2nd Chapter",
+        "action": "vote",
+        "timestamp": 1796878533375
+      },
+      {
+        "id": "a128172d58d3",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-ongoing",
+        "categoryName": "Best Ongoing Game",
+        "nomineeId": "ong-fortnite",
+        "nomineeName": "Fortnite",
+        "action": "vote",
+        "timestamp": 1796878531109
+      },
+      {
+        "id": "f381feb465e5",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "games-for-impact",
+        "categoryName": "Games for Impact",
+        "nomineeId": "imp-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796878525116
+      },
+      {
+        "id": "4a42cb36fc02",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-vr-ar",
+        "categoryName": "Best VR / AR Game",
+        "nomineeId": "vr-lnvr",
+        "nomineeName": "Little Nightmares VR: Altered Echoes",
+        "action": "vote",
+        "timestamp": 1796878520075
+      },
+      {
+        "id": "2184932e356b",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-action-adventure",
+        "categoryName": "Best Action / Adventure",
+        "nomineeId": "aa-gtavi",
+        "nomineeName": "Grand Theft Auto VI",
+        "action": "vote",
+        "timestamp": 1796878517716
+      },
+      {
+        "id": "bec12c9c3c74",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-action-adventure",
+        "categoryName": "Best Action / Adventure",
+        "nomineeId": "aa-007",
+        "nomineeName": "007 First Light",
+        "action": "remove",
+        "timestamp": 1796878514118
+      },
+      {
+        "id": "4740a416b0f2",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-mobile",
+        "categoryName": "Best Mobile Game",
+        "nomineeId": "mob-endfield",
+        "nomineeName": "Arknights: Endfield",
+        "action": "vote",
+        "timestamp": 1796878513574
+      },
+      {
+        "id": "7b078e16bf4a",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-action-adventure",
+        "categoryName": "Best Action / Adventure",
+        "nomineeId": "aa-007",
+        "nomineeName": "007 First Light",
+        "action": "vote",
+        "timestamp": 1796878513196
+      },
+      {
+        "id": "9e60ac02e64b",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-multiplayer",
+        "categoryName": "Best Multiplayer",
+        "nomineeId": "mp-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796878507069
+      },
+      {
+        "id": "4a05f727ba68",
+        "voterId": "v_m0vrdj5emxh2reey",
+        "name": "jesus jey mendez",
+        "color": "#f472b6",
+        "categoryId": "best-independent",
+        "categoryName": "Best Independent Game",
+        "nomineeId": "ind-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796878507014
+      },
+      {
+        "id": "e61b3c27f096",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-action",
+        "categoryName": "Best Action Game",
+        "nomineeId": "act-onimusha",
+        "nomineeName": "Onimusha: Way of the Sword",
+        "action": "vote",
+        "timestamp": 1796878502226
+      },
+      {
+        "id": "72dbf0265f2e",
+        "voterId": "v_m0vrdj5emxh2reey",
+        "name": "jesus jey mendez",
+        "color": "#f472b6",
+        "categoryId": "best-family",
+        "categoryName": "Best Family Game",
+        "nomineeId": "fam-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796878497382
+      },
+      {
+        "id": "28242807199a",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-sports-racing",
+        "categoryName": "Best Sports / Racing",
+        "nomineeId": "spr-fh6",
+        "nomineeName": "Forza Horizon 6",
+        "action": "vote",
+        "timestamp": 1796878495804
+      },
+      {
+        "id": "f902fe9e851e",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "most-anticipated",
+        "categoryName": "Most Anticipated Game",
+        "nomineeId": "ant-re-veronica",
+        "nomineeName": "Resident Evil: Veronica",
+        "action": "vote",
+        "timestamp": 1796878489019
+      },
+      {
+        "id": "79e6ccba922d",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-sim-strategy",
+        "categoryName": "Best Sim / Strategy",
+        "nomineeId": "sim-pokopia",
+        "nomineeName": "Pokémon Pokopia",
+        "action": "vote",
+        "timestamp": 1796878488023
+      },
+      {
+        "id": "426de9a8d573",
+        "voterId": "v_m0vrdj5emxh2reey",
+        "name": "jesus jey mendez",
+        "color": "#f472b6",
+        "categoryId": "best-debut-indie",
+        "categoryName": "Best Debut Indie Game",
+        "nomineeId": "deb-dressmaker",
+        "nomineeName": "Dressmaker",
+        "action": "vote",
+        "timestamp": 1796878486603
+      },
+      {
+        "id": "9f432d58fa75",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-family",
+        "categoryName": "Best Family Game",
+        "nomineeId": "fam-yoshi",
+        "nomineeName": "Yoshi and the Mysterious Book",
+        "action": "vote",
+        "timestamp": 1796878478511
+      },
+      {
+        "id": "c8a2a42cfa34",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-performance",
+        "categoryName": "Best Performance",
+        "nomineeId": "perf-angela",
+        "nomineeName": "Angela Sant'Albano",
+        "action": "vote",
+        "timestamp": 1796878477610
+      },
+      {
+        "id": "cb2a229fdab9",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-family",
+        "categoryName": "Best Family Game",
+        "nomineeId": "fam-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796878474740
+      },
+      {
+        "id": "80fe822a9124",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-fighting",
+        "categoryName": "Best Fighting Game",
+        "nomineeId": "fig-mha",
+        "nomineeName": "My Hero Academia: All's Justice",
+        "action": "vote",
+        "timestamp": 1796878465910
+      },
+      {
+        "id": "53870ce2ef96",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-fighting",
+        "categoryName": "Best Fighting Game",
+        "nomineeId": "fig-tokon",
+        "nomineeName": "Marvel Tōkon: Fighting Souls",
+        "action": "vote",
+        "timestamp": 1796878464538
+      },
+      {
+        "id": "6b24f3723a6e",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-audio-design",
+        "categoryName": "Best Audio Design",
+        "nomineeId": "aud-sw-racer",
+        "nomineeName": "Star Wars: Galactic Racer",
+        "action": "vote",
+        "timestamp": 1796878464451
+      },
+      {
+        "id": "4a7069376507",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-debut-indie",
+        "categoryName": "Best Debut Indie Game",
+        "nomineeId": "deb-dressmaker",
+        "nomineeName": "Dressmaker",
+        "action": "vote",
+        "timestamp": 1796878458132
+      },
+      {
+        "id": "19c632d04af7",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-score-music",
+        "categoryName": "Best Score and Music",
+        "nomineeId": "mus-zelda-oot",
+        "nomineeName": "The Legend of Zelda: Ocarina of Time",
+        "action": "vote",
+        "timestamp": 1796878454103
+      },
+      {
+        "id": "4375364b4a41",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-art-direction",
+        "categoryName": "Best Art Direction",
+        "nomineeId": "art-control",
+        "nomineeName": "Control Resonant",
+        "action": "vote",
+        "timestamp": 1796878447040
+      },
+      {
+        "id": "2ba84b72ae40",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-independent",
+        "categoryName": "Best Independent Game",
+        "nomineeId": "ind-bigwalk",
+        "nomineeName": "Big Walk",
+        "action": "vote",
+        "timestamp": 1796878442208
+      },
+      {
+        "id": "2136a2667eff",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-narrative",
+        "categoryName": "Best Narrative",
+        "nomineeId": "nar-dawnwalker",
+        "nomineeName": "The Blood of Dawnwalker",
+        "action": "vote",
+        "timestamp": 1796878438362
+      },
+      {
+        "id": "0bfc98fa03a5",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-rpg",
+        "categoryName": "Best Role-Playing Game",
+        "nomineeId": "rpg-ffres",
+        "nomineeName": "Final Fantasy Resonance",
+        "action": "vote",
+        "timestamp": 1796878434159
+      },
+      {
+        "id": "adf56dd34c53",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "best-game-direction",
+        "categoryName": "Best Game Direction",
+        "nomineeId": "dir-pbz",
+        "nomineeName": "Phantom Blade Zero",
+        "action": "vote",
+        "timestamp": 1796878429438
+      },
+      {
+        "id": "ef9ec061b849",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-action-adventure",
+        "categoryName": "Best Action / Adventure",
+        "nomineeId": "aa-zelda-oot",
+        "nomineeName": "The Legend of Zelda: Ocarina of Time",
+        "action": "vote",
+        "timestamp": 1796878425606
+      },
+      {
+        "id": "beea83a25a85",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-action-adventure",
+        "categoryName": "Best Action / Adventure",
+        "nomineeId": "aa-re-requiem",
+        "nomineeName": "Resident Evil Requiem",
+        "action": "vote",
+        "timestamp": 1796878417862
+      },
+      {
+        "id": "efdf2a964978",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "best-action",
+        "categoryName": "Best Action Game",
+        "nomineeId": "act-pbz",
+        "nomineeName": "Phantom Blade Zero",
+        "action": "vote",
+        "timestamp": 1796878398549
+      },
+      {
+        "id": "c75e02c55ea6",
+        "voterId": "v_m0ocv7fjmxh2yppc",
+        "name": "mineral",
+        "color": "#34d399",
+        "categoryId": "game-of-the-year",
+        "categoryName": "Game of the Year",
+        "nomineeId": "goty-zelda-oot",
+        "nomineeName": "The Legend of Zelda: Ocarina of Time",
+        "action": "vote",
+        "timestamp": 1796878394235
+      },
+      {
+        "id": "eff31405a762",
+        "voterId": "v_42l9fryvmxh2xwz6",
+        "name": "white",
+        "color": "#60a5fa",
+        "categoryId": "most-anticipated",
+        "categoryName": "Most Anticipated Game",
+        "nomineeId": "ant-witcher4",
+        "nomineeName": "The Witcher 4",
+        "action": "vote",
+        "timestamp": 1796878374023
+      }
+    ],
+    "winners": {},
+    "votingLocked": false,
+    "voterProfiles": {
+      "v_q33b7e69mxh2rct0": {
+        "name": "Puk",
+        "color": "#f3d98b"
+      },
+      "v_42l9fryvmxh2xwz6": {
+        "name": "white",
+        "color": "#60a5fa"
+      },
+      "v_m0vrdj5emxh2reey": {
+        "name": "jesus jey mendez",
+        "color": "#f472b6"
+      },
+      "v_qyv8n88cmxh4vmhj": {
+        "name": "mey",
+        "color": "#34d399"
+      },
+      "v_b7d9vaiamxh5hnt3": {
+        "name": "Jugador 1",
+        "color": "#a78bfa"
+      },
+      "v_d2gdg7u4mxh5jafa": {
+        "name": "Jugador 1",
+        "color": "#fb923c"
+      },
+      "v_3bnzcx6umxh6023q": {
+        "name": "Gumi",
+        "color": "#34d399"
+      }
+    },
+    "defaultsSeeded": true,
+    "theme": {
+      "preset": "gta6",
+      "eyebrow": "THE GTA AWARDS",
+      "bg": "#0d0e12",
+      "accent": "#ff2a85",
+      "accent2": "#ff7a3d"
+    },
+    "radio": {
+      "version": 2,
+      "currentId": "radio-la-ola",
+      "tunedBy": "Puk",
+      "stations": [
+        {
+          "id": "vcrr",
+          "name": "VCRR",
+          "genre": "Current Rap",
+          "hosts": "JT, DJ Stevie J",
+          "url": "https://streams.ilovemusic.de/iloveradio3.mp3",
+          "tracks": [
+            "Drake — Nokia (2025)",
+            "Migos ft. Lil Uzi Vert — Bad and Boujee (2016)",
+            "Travis Scott — RHYNO (2026)",
+            "Future, Metro Boomin, Travis Scott & Playboi Carti — Type Shit (2024)",
+            "Pop Smoke — Dior (2019)",
+            "Cardi B — Don't Chart (2026)",
+            "Kodak Black ft. XXXTentacion — Roll in Peace (2017)",
+            "GloRilla ft. Sexyy Red — Whatchu Kno About Me (2024)"
+          ]
+        },
+        {
+          "id": "dirty-south",
+          "name": "DIRTY SOUTH CLASSICS",
+          "genre": "Southern Rap Classics",
+          "hosts": "Trick Daddy, Trina",
+          "url": "https://streams.ilovemusic.de/iloveradio3.mp3",
+          "tracks": [
+            "David Banner ft. Lil' Flip — Like A Pimp (2003)",
+            "Lil Wayne — A Milli (2008)",
+            "OutKast — Player's Ball (1993)",
+            "2Pac ft. Trick Daddy — Still Ballin' (2002)",
+            "Three 6 Mafia — Hard Out Here for a Pimp (2005)",
+            "Trina — Da Baddest Bitch (1999)"
+          ]
+        },
+        {
+          "id": "honey-fm",
+          "name": "HONEY FM",
+          "genre": "1990s R&B & Soul",
+          "hosts": "Chilli, T-Boz",
+          "url": "https://streams.ilovemusic.de/iloveradio14.mp3",
+          "tracks": [
+            "D'Angelo — Lady (1995)",
+            "T-Pain ft. Yung Joc — Buy U a Drank (2007)",
+            "Akon ft. Styles P — Locked Up (2004)",
+            "Usher — Bad Girl (2004)",
+            "Next — Too Close (1997)",
+            "Montell Jordan — Get It On Tonite (1999)"
+          ]
+        },
+        {
+          "id": "cocoteo-fm",
+          "name": "COCOTEO FM",
+          "genre": "Modern Latin",
+          "hosts": "Bad Bunny (El Martillo), RaiNao",
+          "url": "https://stream.radioparadise.com/global-128",
+          "tracks": [
+            "Bad Bunny — EoO (2025)",
+            "Bad Bunny — Otra Noche en Miami (2018)",
+            "Tainy & Bad Bunny — Mojabi Ghost (2023)",
+            "Rauw Alejandro — Macacoa 2000 (2026)",
+            "Fuerza Regida — Suzuki (2026)",
+            "Young Miko — Ni Le Cabe (2025)",
+            "Don Omar — Intocable (2003)",
+            "Myke Towers — Girl (2020)"
+          ]
+        },
+        {
+          "id": "radio-la-ola",
+          "name": "RADIO LA OLA",
+          "genre": "Classic Salsa & Latin",
+          "hosts": "Gloria Estefan, Emilio Estefan",
+          "url": "https://stream.radioparadise.com/global-128",
+          "tracks": [
+            "Gloria Estefan — Mi Tierra (1993)",
+            "Willie Colón & Rubén Blades — Pedro Navaja (1978)",
+            "El Gran Combo de Puerto Rico — No Hay Cama Pa' Tanta Gente (1985)",
+            "Banda Blanca — Sopa de Caracol (1991)",
+            "Roberto Torres — Caballo Viejo (1980)",
+            "Celia Cruz ft. Johnny Pacheco — Besito de Coco"
+          ]
+        },
+        {
+          "id": "afrobank-fm",
+          "name": "AFROBANK FM",
+          "genre": "Afrobeats & Amapiano",
+          "hosts": "Burna Boy, Palms Trax",
+          "url": "https://stream.radioparadise.com/global-128",
+          "tracks": [
+            "Asake — Joha (2022)",
+            "Uncle Waffles — Wadibusa (2024)",
+            "Pat Thomas ft. Ebo Taylor — Gye Wani (2017)",
+            "Tony Allen — No Discrimination (1979)",
+            "Hugh Masekela — Run No More (1985)"
+          ]
+        },
+        {
+          "id": "radio-on-u",
+          "name": "RADIO ON-U",
+          "genre": "Dub & Reggae",
+          "hosts": "Adrian Sherwood",
+          "url": "https://stream.radioparadise.com/global-128",
+          "tracks": [
+            "Horace Andy — Skylarking (1972)",
+            "Adrian Sherwood — Dub Inspector (2025)",
+            "Freddie McGregor — Big Ship (1982)",
+            "Ken Boothe — Everything I Own (1974)"
+          ]
+        },
+        {
+          "id": "back-country",
+          "name": "BACK COUNTRY RADIO",
+          "genre": "Renegade Country",
+          "hosts": "Morgan Wallen, Lana Del Rey",
+          "url": "https://stream.radioparadise.com/mellow-128",
+          "tracks": [
+            "Glen Campbell — Rhinestone Cowboy (1975)",
+            "George Strait — The Fireman (1984)",
+            "Hank Williams, Jr. & Waylon Jennings — The Conversation (1979)",
+            "Tony Joe White — Polk Salad Annie (1968)"
+          ]
+        },
+        {
+          "id": "gloriana-blues",
+          "name": "GLORIANA BLUES RADIO",
+          "genre": "Blues",
+          "hosts": "Buddy Guy, Keith Richards",
+          "url": "https://stream.radioparadise.com/mellow-128",
+          "tracks": [
+            "Ella Fitzgerald — Trouble in Mind (1963)",
+            "John Lee Hooker — Boogie Chillen' (1948)",
+            "Freddie King — Yonder Wall (1970)",
+            "Sister Rosetta Tharpe — Didn't It Rain"
+          ]
+        },
+        {
+          "id": "worldwide-fm",
+          "name": "WORLDWIDE FM",
+          "genre": "Jazz, Soul & World Club",
+          "hosts": "Gilles Peterson",
+          "url": "https://stream.nightride.fm/chillsynth.mp3",
+          "tracks": [
+            "Jamiroquai — Smile (2011)",
+            "Cloud One — Atmosphere Strut (1976)",
+            "Roberta Flack — The First Time Ever I Saw Your Face (1969)",
+            "4hero — Star Chasers (1998)"
+          ]
+        },
+        {
+          "id": "flash-fm",
+          "name": "FLASH FM",
+          "genre": "Pop",
+          "hosts": "Robyn, Alex Consani",
+          "url": "https://streams.ilovemusic.de/iloveradio1.mp3",
+          "tracks": [
+            "Charli xcx — Good Ones (2022)",
+            "MGMT — Electric Feel (2007)",
+            "Dua Lipa — Houdini (2023)",
+            "Billie Eilish — Lunch (2024)",
+            "Chappell Roan — Hot to Go! (2023)",
+            "Daft Punk — Around the World (1997)",
+            "Gorillaz — Dare (2005)",
+            "The Weeknd — Wanderlust (2013)"
+          ]
+        },
+        {
+          "id": "emotion-983",
+          "name": "EMOTION 98.3",
+          "genre": "Soft Rock & Ballads",
+          "hosts": "Doug Stanhope",
+          "url": "https://stream.nightride.fm/chillsynth.mp3",
+          "tracks": [
+            "The Cars — Drive (1984)",
+            "Phil Collins — In the Air Tonight (1981)",
+            "Roxette — Listen to Your Heart (1988)",
+            "Phil Collins — Against All Odds (1984)",
+            "Elton John — I Guess That's Why They Call It the Blues (1983)",
+            "Stevie Nicks ft. Tom Petty — Stop Draggin' My Heart Around (1981)"
+          ]
+        },
+        {
+          "id": "vice-city-fm",
+          "name": "VICE CITY FM",
+          "genre": "1980s Pop",
+          "hosts": "\"Weird Al\" Yankovic, Brigitte Nielsen",
+          "url": "https://stream.nightride.fm/nightride.mp3",
+          "tracks": [
+            "Stevie Nicks — Wild Heart (1983)",
+            "New Order — Thieves Like Us (1984)",
+            "Billy Ocean — Loverboy (1984)",
+            "Johnny Hates Jazz — Shattered Dreams (1987)",
+            "Culture Club — Miss Me Blind (1983)",
+            "Echo & the Bunnymen — Lips Like Sugar (1987)"
+          ]
+        },
+        {
+          "id": "v-rock",
+          "name": "V-ROCK",
+          "genre": "Classic Rock",
+          "hosts": "Lindsey Buckingham, Michael McDonald",
+          "url": "https://stream.radioparadise.com/rock-128",
+          "tracks": [
+            "Bon Jovi — Runaway (1984)",
+            "Van Halen — Panama (1984)",
+            "Mötley Crüe — Dr. Feelgood (1989)",
+            "The Rolling Stones — Emotional Rescue (1980)",
+            "Huey Lewis and the News — I Want a New Drug (1984)",
+            "KISS — Sure Know Something (1979)"
+          ]
+        },
+        {
+          "id": "the-chamber",
+          "name": "THE CHAMBER 106.6",
+          "genre": "Metal",
+          "hosts": "Kerry King, Tom Araya",
+          "url": "https://stream.nightride.fm/darksynth.mp3",
+          "tracks": [
+            "Slayer — Raining Blood (1986)",
+            "Metallica — Master of Puppets (1986)",
+            "Megadeth — Symphony of Destruction (1992)",
+            "Pantera — I'm Broken (1994)",
+            "System of a Down — Sugar (1998)",
+            "TOOL — Sober (1993)",
+            "Black Sabbath — I (1992)"
+          ]
+        },
+        {
+          "id": "stockyard-fm",
+          "name": "STOCKYARD FM",
+          "genre": "Indie & House",
+          "hosts": "The Dare, PinkPantheress",
+          "url": "https://streams.ilovemusic.de/iloveradio2.mp3",
+          "tracks": [
+            "Tommy Richman — Million Dollar Baby (2024)",
+            "Justice & Tame Impala — One Night/All Night (2024)",
+            "Róisín Murphy — Overpowered (2007)",
+            "Fischerspooner — Emerge (2001)",
+            "ANOTR — Paradise (2026)"
+          ]
+        },
+        {
+          "id": "circoloco",
+          "name": "CIRCOLOCO RECORDS RADIO",
+          "genre": "House & Techno",
+          "hosts": "Seth Troxler, Antonio Carbonaro",
+          "url": "https://stream.nightride.fm/ebsm.mp3",
+          "tracks": [
+            "Skream — Floral (2022)",
+            "Michael Bibi — Rhythm of the Night",
+            "Mind Against — Let It Go"
+          ]
+        },
+        {
+          "id": "kaleidoscope-fm",
+          "name": "KALEIDOSCOPE FM",
+          "genre": "International Pop",
+          "hosts": "Jeremy Irons",
+          "url": "https://radio.plaza.one/mp3",
+          "tracks": [
+            "Marianne Rosenberg — Herz Aus Glas (1979)",
+            "Rolf Bergström — Rokkibaby (1975)",
+            "Ron — Hai capito o no? (1982)",
+            "Phương Thanh — Chia Tay Trong Mưa"
+          ]
+        },
+        {
+          "id": "leonida-jazz",
+          "name": "LEONIDA JAZZ RADIO",
+          "genre": "Jazz Fusion",
+          "hosts": "Randy Brecker, Stanley Clarke",
+          "url": "https://stream.radioparadise.com/mellow-128",
+          "tracks": [
+            "Return to Forever — Sorceress (1976)",
+            "Bob James — Night Crawler (1977)",
+            "Stanley Clarke — School Days (1976)",
+            "Casiopea — Time Limit",
+            "Stanley Clarke ft. Yussef Dayes & Robert Glasper — Overtown Lights"
+          ]
+        },
+        {
+          "id": "symphony-fm",
+          "name": "SYMPHONY FM",
+          "genre": "Classical",
+          "hosts": "Yuja Wang",
+          "url": "https://stream.radioparadise.com/mellow-128",
+          "tracks": [
+            "Jean Sibelius — Symphony No. 5 III. Allegro Molto (1915)",
+            "Mahler — Symphony No. 6 Allegro Energico (1906)",
+            "Franz Liszt — Les Préludes (1854)",
+            "Claude Debussy — Nocturnes, L. 91: II. Fêtes (1900)"
+          ]
+        },
+        {
+          "id": "rad-7ca132050e11",
+          "name": "LOFI SOUL",
+          "genre": "Lofi",
+          "url": "https://streams.ilovemusic.de/iloveradio17.mp3"
+        }
+      ]
+    },
+    "live": {
+      "ownerVoterId": "v_q33b7e69mxh2rct0",
+      "ownerName": "Puk",
+      "videoId": "qiQQC3mxq_E",
+      "playing": true,
+      "currentTime": 25.03991586076355,
+      "updatedAt": 1796883981373
+    }
+  }
+}
