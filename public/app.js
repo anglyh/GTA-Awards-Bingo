@@ -464,32 +464,160 @@
     uploadImageBtn.classList.remove('has-file');
   }
 
+  function looksLikeImageUrl(raw) {
+    if (typeof raw !== 'string') return false;
+    const trimmed = raw.trim();
+    if (/^data:image\/(png|jpe?g|webp|gif|avif|bmp);base64,/i.test(trimmed)) return true;
+    if (!/^https?:\/\/\S+$/i.test(trimmed)) return false;
+    try {
+      const u = new URL(trimmed);
+      const path = u.pathname.toLowerCase();
+      if (/\.(jpe?g|png|webp|gif|avif|bmp)$/i.test(path)) return true;
+      const fmt = (u.searchParams.get('format') || u.searchParams.get('fm') || '').toLowerCase();
+      if (/^(jpe?g|png|webp|gif|avif)$/.test(fmt)) return true;
+      const host = u.hostname.toLowerCase();
+      if (
+        host === 'pbs.twimg.com' ||
+        host === 'i.imgur.com' ||
+        host === 'i.redd.it' ||
+        host === 'images.igdb.com' ||
+        host === 'cdn.discordapp.com' ||
+        host === 'media.discordapp.net' ||
+        host.endsWith('.steamstatic.com') ||
+        host.endsWith('.googleusercontent.com') ||
+        host.startsWith('encrypted-tbn')
+      ) {
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  function extractImageSrcFromHtml(html) {
+    if (!html || typeof html !== 'string') return null;
+    const match = html.match(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
+    if (!match || !match[1]) return null;
+    const raw = match[1].replace(/&amp;/g, '&').trim();
+    if (/^(https?:\/\/|data:image\/)/i.test(raw)) return raw;
+    return null;
+  }
+
+  function extractImageFromTransfer(dt) {
+    if (!dt) return null;
+    if (dt.items && dt.items.length) {
+      for (const item of dt.items) {
+        if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) return { kind: 'file', file };
+        }
+      }
+    }
+    if (dt.files && dt.files.length) {
+      for (const file of dt.files) {
+        if (file && file.type && file.type.startsWith('image/')) {
+          return { kind: 'file', file };
+        }
+      }
+    }
+    const plain = (dt.getData('text/plain') || '').trim();
+    if (plain && looksLikeImageUrl(plain)) {
+      return { kind: 'url', url: plain };
+    }
+    const uriList = (dt.getData('text/uri-list') || '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l && !l.startsWith('#'));
+    if (uriList && looksLikeImageUrl(uriList)) {
+      return { kind: 'url', url: uriList };
+    }
+    if (!plain || /^https?:\/\/\S+$/i.test(plain)) {
+      const htmlSrc = extractImageSrcFromHtml(dt.getData('text/html') || '');
+      if (htmlSrc) return { kind: 'url', url: htmlSrc };
+    }
+    return null;
+  }
+
+  async function uploadImageBlob(blob) {
+    if (!isMember()) {
+      showToast(LOGIN_REQUIRED_MSG, { title: 'Inicia sesión', tone: 'warn' });
+      return null;
+    }
+    showToast('Subiendo imagen...', { title: 'Imagen' });
+    const dataUrl = await compressImageToDataUrl(blob);
+    const resp = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataUrl })
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.url) throw new Error(data.error || 'Error subiendo');
+    return data.url;
+  }
+
+  async function uploadImageFromUrl(url) {
+    if (!isMember()) {
+      showToast(LOGIN_REQUIRED_MSG, { title: 'Inicia sesión', tone: 'warn' });
+      return null;
+    }
+    if (url.startsWith('data:image/')) {
+      const resp = await fetch(url);
+      const blob = await resp.blob();
+      return uploadImageBlob(blob);
+    }
+    showToast('Obteniendo imagen...', { title: 'Imagen' });
+    const resp = await fetch('/api/fetch-image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    if (!resp.ok) {
+      let msg = 'No se pudo obtener la imagen';
+      try {
+        const errData = await resp.json();
+        if (errData && errData.error) msg = errData.error;
+      } catch {}
+      throw new Error(msg);
+    }
+    const blob = await resp.blob();
+    return uploadImageBlob(blob);
+  }
+
+  async function uploadExtractedImage(extracted) {
+    if (!extracted) return null;
+    if (extracted.kind === 'file') return uploadImageBlob(extracted.file);
+    if (extracted.kind === 'url') return uploadImageFromUrl(extracted.url);
+    return null;
+  }
+
+  function setPendingUploadedImage(url) {
+    pendingUploadedImageUrl = url;
+    uploadPreviewImg.src = url;
+    uploadPreview.classList.remove('hidden');
+    uploadImageBtn.classList.add('has-file');
+    showToast('Escribe un título y pulsa + para agregarla.', { title: 'Imagen lista', tone: 'success' });
+    cardInput.focus();
+  }
+
+  async function handlePendingImageUpload(extracted) {
+    if (!extracted) return;
+    try {
+      const url = await uploadExtractedImage(extracted);
+      if (url) setPendingUploadedImage(url);
+    } catch (err) {
+      clearPendingUpload();
+      showToast(err.message || 'No se pudo subir la imagen', { title: 'Imagen', tone: 'error' });
+    }
+  }
+
   uploadImageBtn.addEventListener('click', () => customImageInput.click());
   clearUploadBtn.addEventListener('click', clearPendingUpload);
 
   customImageInput.addEventListener('change', async () => {
     const file = customImageInput.files && customImageInput.files[0];
     if (!file) return;
-    try {
-      showToast('Subiendo imagen...', { title: 'Imagen' });
-      const dataUrl = await compressImageToDataUrl(file);
-      const resp = await fetch('/api/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dataUrl })
-      });
-      const data = await resp.json();
-      if (!resp.ok || !data.url) throw new Error(data.error || 'Error subiendo');
-      pendingUploadedImageUrl = data.url;
-      uploadPreviewImg.src = data.url;
-      uploadPreview.classList.remove('hidden');
-      uploadImageBtn.classList.add('has-file');
-      showToast('Escribe un título y pulsa + para agregarla.', { title: 'Imagen lista', tone: 'success' });
-      cardInput.focus();
-    } catch (err) {
-      clearPendingUpload();
-      showToast(err.message || 'No se pudo subir la imagen', { title: 'Imagen', tone: 'error' });
-    }
+    await handlePendingImageUpload({ kind: 'file', file });
   });
 
   // Navigation
@@ -1665,6 +1793,26 @@
     });
     input.addEventListener('blur', commit);
     input.addEventListener('click', (e) => e.stopPropagation());
+    input.addEventListener('paste', async (e) => {
+      const extracted = extractImageFromTransfer(e.clipboardData);
+      if (!extracted) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        const url = await uploadExtractedImage(extracted);
+        if (!url) return;
+        const val = input.value.trim();
+        committed = true;
+        emitAction('card:update', {
+          cardId: card.id,
+          ...(val && val !== card.text ? { text: val } : {}),
+          image: url
+        });
+        showToast('Imagen de la carta actualizada.', { title: 'Imagen', tone: 'success' });
+      } catch (err) {
+        showToast(err.message || 'No se pudo pegar la imagen', { title: 'Imagen', tone: 'error' });
+      }
+    });
 
     containerEl.innerHTML = '';
     containerEl.appendChild(input);
@@ -2219,7 +2367,7 @@
         cell.classList.add('drag-over');
       });
       cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
-      cell.addEventListener('drop', (e) => {
+      cell.addEventListener('drop', async (e) => {
         e.preventDefault();
         cell.classList.remove('drag-over');
         let payload = draggingPayload;
@@ -2230,7 +2378,24 @@
             payload = null;
           }
         }
-        applyPayloadToBoardCell(payload, i);
+        if (payload) {
+          applyPayloadToBoardCell(payload, i);
+          return;
+        }
+        if (cellData && !boardEditBlocked()) {
+          const extracted = extractImageFromTransfer(e.dataTransfer);
+          if (extracted) {
+            try {
+              const url = await uploadExtractedImage(extracted);
+              if (url) {
+                emitAction('card:update', { cardId: cellData.id, image: url });
+                showToast('Imagen de la carta actualizada.', { title: 'Imagen', tone: 'success' });
+              }
+            } catch (err) {
+              showToast(err.message || 'No se pudo usar la imagen', { title: 'Imagen', tone: 'error' });
+            }
+          }
+        }
       });
 
       boardGridEl.appendChild(cell);
@@ -2779,8 +2944,15 @@
     cardInput.focus();
   });
 
-  cardInput.addEventListener('paste', (e) => {
-    const pasted = (e.clipboardData || window.clipboardData).getData('text');
+  cardInput.addEventListener('paste', async (e) => {
+    const dt = e.clipboardData || window.clipboardData;
+    const extracted = extractImageFromTransfer(dt);
+    if (extracted) {
+      e.preventDefault();
+      await handlePendingImageUpload(extracted);
+      return;
+    }
+    const pasted = dt ? dt.getData('text') : '';
     if (pasted && pasted.includes('\n')) {
       e.preventDefault();
       emitAction('card:add', { text: pasted });
@@ -2789,6 +2961,43 @@
       setActiveTab('pool');
       showToast('Ya están en la lista para todos.', { title: 'Tarjetas agregadas', tone: 'success' });
     }
+  });
+
+  // Global Ctrl+V paste on the Bingo view (without needing to focus cardInput first)
+  document.addEventListener('paste', async (e) => {
+    if (activeView !== 'bingo') return;
+    if (e.target === cardInput) return;
+    const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+    const isEditable =
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      (e.target && e.target.isContentEditable);
+    if (isEditable) return;
+
+    const extracted = extractImageFromTransfer(e.clipboardData || window.clipboardData);
+    if (!extracted) return;
+    e.preventDefault();
+    await handlePendingImageUpload(extracted);
+  });
+
+  // Drag & drop an image (from browser tab or desktop) onto the add-card form
+  addCardForm.addEventListener('dragover', (e) => {
+    if (draggingPayload) return;
+    e.preventDefault();
+    e.stopPropagation();
+    addCardForm.classList.add('image-drag-over');
+  });
+  addCardForm.addEventListener('dragleave', (e) => {
+    if (!addCardForm.contains(e.relatedTarget)) addCardForm.classList.remove('image-drag-over');
+  });
+  addCardForm.addEventListener('drop', async (e) => {
+    if (draggingPayload) return;
+    addCardForm.classList.remove('image-drag-over');
+    const extracted = extractImageFromTransfer(e.dataTransfer);
+    if (!extracted) return;
+    e.preventDefault();
+    e.stopPropagation();
+    await handlePendingImageUpload(extracted);
   });
 
   let titleTimer = null;

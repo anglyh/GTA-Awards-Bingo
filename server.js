@@ -5,6 +5,8 @@ const { Server } = require('socket.io');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const dns = require('dns');
+const net = require('net');
 const AWARDS_2026 = require('./data/awards2026');
 const DEFAULT_BINGO_CARDS = require('./data/defaultCards');
 const GTA6_RADIO_STATIONS = require('./data/gta6Radio');
@@ -26,6 +28,7 @@ const UPLOADS_DIR = path.join(__dirname, 'public', 'uploads');
 const CUSTOM_UPLOADS_DIR = process.env.UPLOADS_DIR || UPLOADS_DIR;
 
 const MAX_UPLOAD_BYTES = 350 * 1024; // 350 KB strict limit
+const MAX_REMOTE_IMAGE_BYTES = 12 * 1024 * 1024; // 12 MB raw fetch cap before client compression
 const MAX_VISIBLE_CURSORS = 30;
 const MAX_PRESENCE_AVATARS = 20;
 const MAX_SEARCH_CACHE_ENTRIES = 300;
@@ -197,6 +200,147 @@ app.post('/api/upload', auth.requireUser, (req, res) => {
   } catch (err) {
     console.error('Error subiendo imagen:', err.message);
     res.status(500).json({ error: 'No se pudo guardar la imagen' });
+  }
+});
+
+// --- SSRF-safe Remote Image Proxy (for pasting image URLs / HTML <img>) ---
+function isPrivateIp(ip) {
+  if (!ip) return true;
+  if (ip.startsWith('::ffff:')) {
+    return isPrivateIp(ip.slice(7));
+  }
+  if (net.isIPv4(ip)) {
+    const parts = ip.split('.').map(Number);
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (net.isIPv6(ip)) {
+    const norm = ip.toLowerCase();
+    if (norm === '::' || norm === '::1') return true;
+    if (norm.startsWith('fc') || norm.startsWith('fd')) return true;
+    if (norm.startsWith('fe8') || norm.startsWith('fe9') || norm.startsWith('fea') || norm.startsWith('feb')) return true;
+    if (norm.startsWith('ff')) return true;
+    return false;
+  }
+  return true;
+}
+
+async function assertSafeRemoteUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || rawUrl.length > 2048) {
+    throw new Error('URL de imagen inválida');
+  }
+  let parsed;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new Error('URL de imagen inválida');
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Solo se permiten URLs http o https');
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
+    throw new Error('Host no permitido');
+  }
+  if (net.isIP(host)) {
+    if (isPrivateIp(host)) throw new Error('IP no permitida');
+  } else {
+    const addrs = await dns.promises.lookup(host, { all: true });
+    if (!addrs || addrs.length === 0) throw new Error('No se pudo resolver el host');
+    for (const addr of addrs) {
+      if (isPrivateIp(addr.address)) throw new Error('Host no permitido');
+    }
+  }
+  return parsed.toString();
+}
+
+const ALLOWED_REMOTE_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+  'image/bmp'
+]);
+
+app.post('/api/fetch-image', auth.requireUser, async (req, res) => {
+  try {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!checkUploadRateLimit(ip)) {
+      return res.status(429).json({ error: 'Demasiadas subidas. Espera un minuto.' });
+    }
+
+    let currentUrl = await assertSafeRemoteUrl(req.body && req.body.url);
+    let resp = null;
+    for (let redirects = 0; redirects < 4; redirects++) {
+      resp = await fetch(currentUrl, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(10000),
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          Accept: 'image/avif,image/webp,image/png,image/jpeg,image/*,*/*;q=0.8'
+        }
+      });
+      if (resp.status >= 300 && resp.status < 400 && resp.headers.get('location')) {
+        const nextUrl = new URL(resp.headers.get('location'), currentUrl).toString();
+        currentUrl = await assertSafeRemoteUrl(nextUrl);
+        continue;
+      }
+      break;
+    }
+
+    if (!resp || !resp.ok) {
+      return res.status(400).json({ error: 'No se pudo descargar la imagen desde ese enlace' });
+    }
+
+    const contentType = (resp.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!ALLOWED_REMOTE_IMAGE_TYPES.has(contentType)) {
+      return res.status(400).json({ error: 'El enlace no apunta a una imagen compatible' });
+    }
+
+    const contentLength = Number(resp.headers.get('content-length') || 0);
+    if (contentLength > MAX_REMOTE_IMAGE_BYTES) {
+      return res.status(413).json({ error: 'Imagen demasiado grande (máx 12 MB)' });
+    }
+
+    const chunks = [];
+    let total = 0;
+    const reader = resp.body && resp.body.getReader ? resp.body.getReader() : null;
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_REMOTE_IMAGE_BYTES) {
+          reader.cancel().catch(() => {});
+          return res.status(413).json({ error: 'Imagen demasiado grande (máx 12 MB)' });
+        }
+        chunks.push(Buffer.from(value));
+      }
+    } else {
+      const ab = await resp.arrayBuffer();
+      if (ab.byteLength > MAX_REMOTE_IMAGE_BYTES) {
+        return res.status(413).json({ error: 'Imagen demasiado grande (máx 12 MB)' });
+      }
+      chunks.push(Buffer.from(ab));
+    }
+
+    const buf = Buffer.concat(chunks);
+    if (!buf.length) {
+      return res.status(400).json({ error: 'La imagen está vacía' });
+    }
+    res.set('Content-Type', contentType);
+    res.set('Cache-Control', 'no-store');
+    res.send(buf);
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'No se pudo obtener la imagen' });
   }
 });
 
@@ -1380,19 +1524,32 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  onMember('card:update', ({ cardId, text } = {}, user) => {
+  onMember('card:update', ({ cardId, text, image } = {}, user) => {
     if (!currentRoomId || !allowAction()) return;
-    if (typeof cardId !== 'string' || typeof text !== 'string') return;
-    const cleaned = text.trim().slice(0, 120);
-    if (!cleaned) return;
+    if (typeof cardId !== 'string') return;
 
     const room = getOrCreateRoom(currentRoomId);
     const found = findCard(room, cardId);
     if (!found) return;
     if (found.location === 'board' && boardLockedFor(user)) return;
 
-    found.card.text = cleaned;
-    broadcastRoom(currentRoomId);
+    let changed = false;
+    if (typeof text === 'string') {
+      const cleaned = text.trim().slice(0, 120);
+      if (cleaned && cleaned !== found.card.text) {
+        found.card.text = cleaned;
+        changed = true;
+      }
+    }
+    if (image !== undefined) {
+      const safeImage = image === null ? null : sanitizeImageUrl(image);
+      if (image === null || safeImage) {
+        found.card.image = safeImage;
+        changed = true;
+      }
+    }
+
+    if (changed) broadcastRoom(currentRoomId);
   });
 
   onAdmin('card:delete', ({ cardId } = {}, user) => {
