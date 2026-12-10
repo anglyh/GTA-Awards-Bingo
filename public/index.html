@@ -46,6 +46,10 @@
         <button type="button" class="nav-btn" data-view="awards">
           Premios <span class="nav-count" id="navVotesBadge">0/30</span>
         </button>
+        <button type="button" class="nav-btn" data-view="live">
+          <span class="live-nav-dot" id="liveNavDot"></span>
+          <span>Live</span>
+        </button>
       </nav>
 
       <div class="topbar-right">
@@ -196,6 +200,86 @@
           </section>
         </div>
       </div>
+    </section>
+
+    <!-- VIEW 3: SYNCHRONIZED LIVE WATCH PARTY -->
+    <section class="live-view hidden" id="liveView" aria-label="Transmisión en vivo sincronizada">
+      <div class="live-top-row">
+        <div class="live-title-group">
+          <span class="live-pill" id="liveStatusPill">
+            <span class="live-pill-dot"></span>
+            <span id="liveStatusLabel">PAUSADO</span>
+          </span>
+          <h2 class="live-heading">TRANSMISIÓN EN VIVO</h2>
+        </div>
+
+        <div class="live-owner-info" id="liveOwnerBar">
+          <span class="meta-subtle" id="liveOwnerText">Controlado por anfitrión</span>
+          <button type="button" class="btn-outline-sm hidden" id="claimOwnerBtn">Tomar control</button>
+          <button type="button" class="text-action hidden" id="releaseOwnerBtn">Ceder control</button>
+        </div>
+      </div>
+
+      <div class="live-player-shell" id="livePlayerShell">
+        <div id="ytLivePlayer"></div>
+        <div class="live-viewer-shield" id="liveViewerShield" aria-hidden="true"></div>
+      </div>
+
+      <div class="live-controls-bar">
+        <div class="live-controls-left">
+          <div class="live-owner-controls hidden" id="liveOwnerControls">
+            <button type="button" class="live-play-btn" id="livePlayBtn" title="Reproducir / Pausar para todos">▶</button>
+            <button type="button" class="text-action" id="liveBack10Btn">-10s</button>
+            <button type="button" class="text-action" id="liveFwd10Btn">+10s</button>
+          </div>
+
+          <div class="live-viewer-controls" id="liveViewerControls">
+            <button type="button" class="btn-outline-sm" id="liveSyncBtn">Sincronizar</button>
+          </div>
+
+          <span class="live-time-readout" id="liveTimeReadout">00:00 / 00:00</span>
+        </div>
+
+        <div class="live-timeline-wrap">
+          <input
+            id="liveTimeline"
+            class="live-timeline"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="0"
+            disabled
+            aria-label="Línea de tiempo"
+          />
+        </div>
+
+        <div class="live-controls-right">
+          <button type="button" class="text-action" id="liveMuteBtn" title="Silenciar (solo para ti)">🔊</button>
+          <input
+            id="liveVolume"
+            class="radio-volume"
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            value="65"
+            aria-label="Tu volumen"
+          />
+          <button type="button" class="text-action" id="liveFullscreenBtn" title="Pantalla completa">⛶</button>
+        </div>
+      </div>
+
+      <form class="live-url-form hidden" id="liveUrlForm">
+        <input
+          id="liveUrlInput"
+          class="minimal-search live-url-input"
+          type="url"
+          placeholder="Pegar nuevo link de YouTube (solo dueño)..."
+          autocomplete="off"
+        />
+        <button type="submit" class="btn-outline-sm">Cambiar stream</button>
+      </form>
     </section>
   </div>
 

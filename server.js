@@ -588,6 +588,55 @@ function sanitizeStreamUrl(raw) {
   return trimmed;
 }
 
+const DEFAULT_LIVE_VIDEO_ID = '_e0oJSfmIFU';
+
+function createDefaultLive() {
+  return {
+    ownerVoterId: null,
+    ownerName: null,
+    videoId: DEFAULT_LIVE_VIDEO_ID,
+    playing: false,
+    currentTime: 0,
+    updatedAt: Date.now()
+  };
+}
+
+function extractYouTubeId(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  const patterns = [
+    /[?&]v=([a-zA-Z0-9_-]{11})/,
+    /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/live\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/
+  ];
+  for (const re of patterns) {
+    const m = trimmed.match(re);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function getEffectiveLiveTime(live) {
+  if (!live) return 0;
+  if (!live.playing) return Math.max(0, Number(live.currentTime) || 0);
+  const elapsed = Math.max(0, (Date.now() - (live.updatedAt || Date.now())) / 1000);
+  return Math.max(0, (Number(live.currentTime) || 0) + elapsed);
+}
+
+function serializeLive(live) {
+  const l = live || createDefaultLive();
+  return {
+    ownerVoterId: l.ownerVoterId,
+    ownerName: l.ownerName,
+    videoId: l.videoId || DEFAULT_LIVE_VIDEO_ID,
+    playing: Boolean(l.playing),
+    currentTime: getEffectiveLiveTime(l),
+    serverNow: Date.now()
+  };
+}
+
 const THEME_PRESETS = {
   tga: {
     preset: 'tga',
@@ -643,6 +692,7 @@ function getOrCreateRoom(roomId) {
       voterProfiles: {},
       theme: { ...THEME_PRESETS.tga },
       radio: createDefaultRadio(),
+      live: createDefaultLive(),
       defaultsSeeded: false
     };
     seedDefaultCardsIntoRoom(rooms[id]);
@@ -654,6 +704,8 @@ function getOrCreateRoom(roomId) {
   if (typeof rooms[id].votingLocked !== 'boolean') rooms[id].votingLocked = false;
   if (!rooms[id].voterProfiles || typeof rooms[id].voterProfiles !== 'object') rooms[id].voterProfiles = {};
   if (!rooms[id].theme || typeof rooms[id].theme !== 'object') rooms[id].theme = { ...THEME_PRESETS.tga };
+  if (!rooms[id].live || typeof rooms[id].live !== 'object') rooms[id].live = createDefaultLive();
+  if (!rooms[id].live.videoId) rooms[id].live.videoId = DEFAULT_LIVE_VIDEO_ID;
   if (!rooms[id].radio || !Array.isArray(rooms[id].radio.stations) || rooms[id].radio.version !== 2) {
     const customStations =
       rooms[id].radio && Array.isArray(rooms[id].radio.stations)
@@ -683,6 +735,7 @@ function serializeRoomForClient(room, presence) {
     votingLocked: room.votingLocked,
     theme: room.theme || { ...THEME_PRESETS.tga },
     radio: room.radio || createDefaultRadio(),
+    live: serializeLive(room.live),
     users: presence.users,
     participants: presence.participants
   };
@@ -759,6 +812,13 @@ io.on('connection', (socket) => {
     const color = (savedProfile && savedProfile.color) || pickColor(currentRoomId);
 
     room.voterProfiles[safeVoterId] = { name: cleanedName, color };
+    // Auto-assign first owner if none exists yet
+    if (!room.live.ownerVoterId) {
+      room.live.ownerVoterId = safeVoterId;
+      room.live.ownerName = cleanedName;
+    } else if (room.live.ownerVoterId === safeVoterId) {
+      room.live.ownerName = cleanedName;
+    }
     scheduleSave();
 
     const userInfo = {
@@ -793,6 +853,10 @@ io.on('connection', (socket) => {
 
     const room = getOrCreateRoom(currentRoomId);
     room.voterProfiles[user.voterId] = { name: nextName, color: user.color };
+    if (room.live && room.live.ownerVoterId === user.voterId) {
+      room.live.ownerName = nextName;
+      io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
+    }
     schedulePresenceBroadcast(currentRoomId);
 
     let votesChanged = false;
@@ -1077,6 +1141,82 @@ io.on('connection', (socket) => {
     scheduleSave();
   });
 
+  // --- Owner-Controlled Synchronized Live Stream ---
+  socket.on('live:claimOwner', () => {
+    if (!currentRoomId || !allowAction()) return;
+    const room = getOrCreateRoom(currentRoomId);
+    if (room.live.ownerVoterId) return; // already owned
+    const usersMap = getRoomUsersMap(currentRoomId);
+    const user = usersMap.get(socket.id);
+    if (!user) return;
+    room.live.ownerVoterId = user.voterId;
+    room.live.ownerName = user.name;
+    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
+    scheduleSave();
+  });
+
+  socket.on('live:releaseOwner', () => {
+    if (!currentRoomId || !allowAction()) return;
+    const room = getOrCreateRoom(currentRoomId);
+    const usersMap = getRoomUsersMap(currentRoomId);
+    const user = usersMap.get(socket.id);
+    if (!user || room.live.ownerVoterId !== user.voterId) return;
+    room.live.ownerVoterId = null;
+    room.live.ownerName = null;
+    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
+    scheduleSave();
+  });
+
+  socket.on('live:control', ({ action, time, videoUrl } = {}) => {
+    if (!currentRoomId || !allowAction()) return;
+    const room = getOrCreateRoom(currentRoomId);
+    const usersMap = getRoomUsersMap(currentRoomId);
+    const user = usersMap.get(socket.id);
+    if (!user) return;
+
+    // Strictly enforce: only the room owner can control playback/seek/video
+    if (room.live.ownerVoterId !== user.voterId) {
+      socket.emit('toast', { message: `Solo el dueño (${room.live.ownerName || 'Anfitrión'}) puede controlar el Live` });
+      return;
+    }
+
+    const safeTime = Number.isFinite(Number(time)) && Number(time) >= 0 ? Number(time) : getEffectiveLiveTime(room.live);
+
+    if (action === 'play') {
+      room.live.currentTime = safeTime;
+      room.live.playing = true;
+      room.live.updatedAt = Date.now();
+    } else if (action === 'pause') {
+      room.live.currentTime = safeTime;
+      room.live.playing = false;
+      room.live.updatedAt = Date.now();
+    } else if (action === 'seek') {
+      room.live.currentTime = safeTime;
+      room.live.updatedAt = Date.now();
+    } else if (action === 'sync') {
+      room.live.currentTime = safeTime;
+      room.live.updatedAt = Date.now();
+      // Broadcast quiet sync to others only
+      socket.to(currentRoomId).emit('room:live', { live: serializeLive(room.live), quiet: true });
+      return;
+    } else if (action === 'setVideo') {
+      const nextId = extractYouTubeId(videoUrl);
+      if (!nextId) {
+        socket.emit('toast', { message: 'Link de YouTube inválido' });
+        return;
+      }
+      room.live.videoId = nextId;
+      room.live.currentTime = 0;
+      room.live.playing = false;
+      room.live.updatedAt = Date.now();
+    } else {
+      return;
+    }
+
+    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
+    scheduleSave();
+  });
+
   socket.on('radio:add', ({ name, genre, url } = {}) => {
     if (!currentRoomId || !allowAction()) return;
     const cleanName = typeof name === 'string' ? name.trim().slice(0, 32) : '';
@@ -1109,6 +1249,82 @@ io.on('connection', (socket) => {
     scheduleSave();
   });
 
+  // --- Owner-Controlled Synchronized Live Stream ---
+  socket.on('live:claimOwner', () => {
+    if (!currentRoomId || !allowAction()) return;
+    const room = getOrCreateRoom(currentRoomId);
+    if (room.live.ownerVoterId) return; // already owned
+    const usersMap = getRoomUsersMap(currentRoomId);
+    const user = usersMap.get(socket.id);
+    if (!user) return;
+    room.live.ownerVoterId = user.voterId;
+    room.live.ownerName = user.name;
+    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
+    scheduleSave();
+  });
+
+  socket.on('live:releaseOwner', () => {
+    if (!currentRoomId || !allowAction()) return;
+    const room = getOrCreateRoom(currentRoomId);
+    const usersMap = getRoomUsersMap(currentRoomId);
+    const user = usersMap.get(socket.id);
+    if (!user || room.live.ownerVoterId !== user.voterId) return;
+    room.live.ownerVoterId = null;
+    room.live.ownerName = null;
+    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
+    scheduleSave();
+  });
+
+  socket.on('live:control', ({ action, time, videoUrl } = {}) => {
+    if (!currentRoomId || !allowAction()) return;
+    const room = getOrCreateRoom(currentRoomId);
+    const usersMap = getRoomUsersMap(currentRoomId);
+    const user = usersMap.get(socket.id);
+    if (!user) return;
+
+    // Strictly enforce: only the room owner can control playback/seek/video
+    if (room.live.ownerVoterId !== user.voterId) {
+      socket.emit('toast', { message: `Solo el dueño (${room.live.ownerName || 'Anfitrión'}) puede controlar el Live` });
+      return;
+    }
+
+    const safeTime = Number.isFinite(Number(time)) && Number(time) >= 0 ? Number(time) : getEffectiveLiveTime(room.live);
+
+    if (action === 'play') {
+      room.live.currentTime = safeTime;
+      room.live.playing = true;
+      room.live.updatedAt = Date.now();
+    } else if (action === 'pause') {
+      room.live.currentTime = safeTime;
+      room.live.playing = false;
+      room.live.updatedAt = Date.now();
+    } else if (action === 'seek') {
+      room.live.currentTime = safeTime;
+      room.live.updatedAt = Date.now();
+    } else if (action === 'sync') {
+      room.live.currentTime = safeTime;
+      room.live.updatedAt = Date.now();
+      // Broadcast quiet sync to others only
+      socket.to(currentRoomId).emit('room:live', { live: serializeLive(room.live), quiet: true });
+      return;
+    } else if (action === 'setVideo') {
+      const nextId = extractYouTubeId(videoUrl);
+      if (!nextId) {
+        socket.emit('toast', { message: 'Link de YouTube inválido' });
+        return;
+      }
+      room.live.videoId = nextId;
+      room.live.currentTime = 0;
+      room.live.playing = false;
+      room.live.updatedAt = Date.now();
+    } else {
+      return;
+    }
+
+    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
+    scheduleSave();
+  });
+
   socket.on('radio:delete', ({ stationId } = {}) => {
     if (!currentRoomId || !allowAction() || typeof stationId !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
@@ -1122,6 +1338,82 @@ io.on('connection', (socket) => {
       room.radio.currentId = room.radio.stations[0].id;
     }
     io.to(currentRoomId).emit('room:radio', { radio: room.radio });
+    scheduleSave();
+  });
+
+  // --- Owner-Controlled Synchronized Live Stream ---
+  socket.on('live:claimOwner', () => {
+    if (!currentRoomId || !allowAction()) return;
+    const room = getOrCreateRoom(currentRoomId);
+    if (room.live.ownerVoterId) return; // already owned
+    const usersMap = getRoomUsersMap(currentRoomId);
+    const user = usersMap.get(socket.id);
+    if (!user) return;
+    room.live.ownerVoterId = user.voterId;
+    room.live.ownerName = user.name;
+    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
+    scheduleSave();
+  });
+
+  socket.on('live:releaseOwner', () => {
+    if (!currentRoomId || !allowAction()) return;
+    const room = getOrCreateRoom(currentRoomId);
+    const usersMap = getRoomUsersMap(currentRoomId);
+    const user = usersMap.get(socket.id);
+    if (!user || room.live.ownerVoterId !== user.voterId) return;
+    room.live.ownerVoterId = null;
+    room.live.ownerName = null;
+    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
+    scheduleSave();
+  });
+
+  socket.on('live:control', ({ action, time, videoUrl } = {}) => {
+    if (!currentRoomId || !allowAction()) return;
+    const room = getOrCreateRoom(currentRoomId);
+    const usersMap = getRoomUsersMap(currentRoomId);
+    const user = usersMap.get(socket.id);
+    if (!user) return;
+
+    // Strictly enforce: only the room owner can control playback/seek/video
+    if (room.live.ownerVoterId !== user.voterId) {
+      socket.emit('toast', { message: `Solo el dueño (${room.live.ownerName || 'Anfitrión'}) puede controlar el Live` });
+      return;
+    }
+
+    const safeTime = Number.isFinite(Number(time)) && Number(time) >= 0 ? Number(time) : getEffectiveLiveTime(room.live);
+
+    if (action === 'play') {
+      room.live.currentTime = safeTime;
+      room.live.playing = true;
+      room.live.updatedAt = Date.now();
+    } else if (action === 'pause') {
+      room.live.currentTime = safeTime;
+      room.live.playing = false;
+      room.live.updatedAt = Date.now();
+    } else if (action === 'seek') {
+      room.live.currentTime = safeTime;
+      room.live.updatedAt = Date.now();
+    } else if (action === 'sync') {
+      room.live.currentTime = safeTime;
+      room.live.updatedAt = Date.now();
+      // Broadcast quiet sync to others only
+      socket.to(currentRoomId).emit('room:live', { live: serializeLive(room.live), quiet: true });
+      return;
+    } else if (action === 'setVideo') {
+      const nextId = extractYouTubeId(videoUrl);
+      if (!nextId) {
+        socket.emit('toast', { message: 'Link de YouTube inválido' });
+        return;
+      }
+      room.live.videoId = nextId;
+      room.live.currentTime = 0;
+      room.live.playing = false;
+      room.live.updatedAt = Date.now();
+    } else {
+      return;
+    }
+
+    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
     scheduleSave();
   });
 

@@ -2221,6 +2221,189 @@ body {
   color: var(--text-muted);
 }
 
+.live-nav-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.live-nav-dot.on-air {
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444;
+}
+
+/* ==================== VIEW 3: SYNCHRONIZED LIVE ==================== */
+.live-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.live-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.live-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  color: var(--text-muted);
+}
+
+.live-pill.on-air {
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.live-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.live-heading {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.12em;
+  color: var(--gold-bright);
+}
+
+.live-owner-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.live-player-shell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--hairline-gold);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+}
+
+.live-player-shell iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.live-viewer-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: transparent;
+}
+
+.live-controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.live-controls-left,
+.live-controls-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.live-owner-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.live-play-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: none;
+  background: var(--gold-gradient);
+  color: #08080a;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: filter 0.15s, transform 0.15s;
+}
+
+.live-play-btn:hover {
+  filter: brightness(1.08);
+  transform: scale(1.05);
+}
+
+.live-time-readout {
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.live-timeline-wrap {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+}
+
+.live-timeline {
+  width: 100%;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.live-timeline:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.live-url-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.live-url-input {
+  flex: 1;
+  min-width: 240px;
+  width: auto;
+}
+
 /* ==================== FLOATING SHARED GTA VI RADIO HUD ==================== */
 .radio-hud {
   position: fixed;

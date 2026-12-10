@@ -81,8 +81,31 @@
   // Navigation
   const navBtns = document.querySelectorAll('.nav-btn');
   const navVotesBadge = document.getElementById('navVotesBadge');
+  const liveNavDot = document.getElementById('liveNavDot');
   const bingoView = document.getElementById('bingoView');
   const awardsView = document.getElementById('awardsView');
+  const liveView = document.getElementById('liveView');
+
+  // Live DOM
+  const liveStatusPill = document.getElementById('liveStatusPill');
+  const liveStatusLabel = document.getElementById('liveStatusLabel');
+  const liveOwnerText = document.getElementById('liveOwnerText');
+  const claimOwnerBtn = document.getElementById('claimOwnerBtn');
+  const releaseOwnerBtn = document.getElementById('releaseOwnerBtn');
+  const livePlayerShell = document.getElementById('livePlayerShell');
+  const liveOwnerControls = document.getElementById('liveOwnerControls');
+  const liveViewerControls = document.getElementById('liveViewerControls');
+  const livePlayBtn = document.getElementById('livePlayBtn');
+  const liveBack10Btn = document.getElementById('liveBack10Btn');
+  const liveFwd10Btn = document.getElementById('liveFwd10Btn');
+  const liveSyncBtn = document.getElementById('liveSyncBtn');
+  const liveTimeReadout = document.getElementById('liveTimeReadout');
+  const liveTimeline = document.getElementById('liveTimeline');
+  const liveMuteBtn = document.getElementById('liveMuteBtn');
+  const liveVolume = document.getElementById('liveVolume');
+  const liveFullscreenBtn = document.getElementById('liveFullscreenBtn');
+  const liveUrlForm = document.getElementById('liveUrlForm');
+  const liveUrlInput = document.getElementById('liveUrlInput');
 
   // Bingo DOM
   const poolDropZone = document.getElementById('poolDropZone');
@@ -153,7 +176,14 @@
     winners: {},
     votingLocked: false,
     theme: { ...THEME_PRESETS.tga },
-    radio: { currentId: 'flash-fm', tunedBy: null, stations: [] },
+    live: {
+      ownerVoterId: null,
+      ownerName: null,
+      videoId: '_e0oJSfmIFU',
+      playing: false,
+      currentTime: 0,
+      receivedAt: Date.now()
+    },
     users: 1,
     participants: []
   };
@@ -162,6 +192,12 @@
   let ytPlayer = null;
   let ytReady = false;
   let ytWantPlay = false;
+
+  let livePlayer = null;
+  let liveReady = false;
+  let liveLoadedVideoId = '';
+  let liveMuted = false;
+  let liveSeeking = false;
 
   function hexToRgba(hex, alpha) {
     const clean = String(hex || '#d4af37').replace('#', '');
@@ -196,7 +232,12 @@
     window.dispatchEvent(new CustomEvent('theme:changed', { detail: t }));
   }
 
-  let activeView = window.location.hash === '#premios' ? 'awards' : 'bingo';
+  let activeView =
+    window.location.hash === '#premios'
+      ? 'awards'
+      : window.location.hash === '#live'
+        ? 'live'
+        : 'bingo';
   let activeAwardsMode = 'categories';
   let activeAwardGroup = 'all';
   let awardsSearchTerm = '';
@@ -363,6 +404,7 @@
     navBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.view === view));
     bingoView.classList.toggle('hidden', view !== 'bingo');
     awardsView.classList.toggle('hidden', view !== 'awards');
+    liveView.classList.toggle('hidden', view !== 'live');
     sizeControl.classList.toggle('hidden', view !== 'bingo');
 
     if (view === 'awards') {
@@ -370,7 +412,15 @@
         history.replaceState(null, '', `${window.location.pathname}${window.location.search}#premios`);
       }
       renderAwards();
-    } else if (window.location.hash === '#premios') {
+    } else if (view === 'live') {
+      if (window.location.hash !== '#live') {
+        history.replaceState(null, '', `${window.location.pathname}${window.location.search}#live`);
+      }
+      if (radioPlaying) pausePersonalRadio();
+      initLivePlayer();
+      renderLiveUI();
+      applyLivePlaybackState(true);
+    } else if (window.location.hash) {
       history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     }
   }
@@ -588,9 +638,12 @@
       voteHistory: Array.isArray(nextState.voteHistory) ? nextState.voteHistory : [],
       winners: nextState.winners || {},
       votingLocked: Boolean(nextState.votingLocked),
-      theme: nextState.theme || { ...THEME_PRESETS.tga }
+      theme: nextState.theme || { ...THEME_PRESETS.tga },
+      live: nextState.live ? { ...nextState.live, receivedAt: Date.now() } : state.live
     };
     applyTheme(state.theme);
+    renderLiveUI();
+    applyLivePlaybackState(true);
     if (selectedPayload && selectedPayload.kind === 'card') {
       const stillInPool = state.pool.some((c) => c.id === selectedPayload.cardId);
       if (!stillInPool) selectedPayload = null;
@@ -602,6 +655,13 @@
     if (!theme) return;
     state.theme = theme;
     applyTheme(state.theme);
+  });
+
+  socket.on('room:live', ({ live, quiet } = {}) => {
+    if (!live) return;
+    state.live = { ...live, receivedAt: Date.now() };
+    renderLiveUI();
+    applyLivePlaybackState(!quiet);
   });
 
   let awardsRenderTimer = null;
@@ -850,10 +910,247 @@
     });
   }
 
-  window.onYouTubeIframeAPIReady = initYouTubePlayer;
+  window.onYouTubeIframeAPIReady = () => {
+    initYouTubePlayer();
+    if (activeView === 'live') initLivePlayer();
+  };
   if (typeof window.YT !== 'undefined' && window.YT.Player) {
     initYouTubePlayer();
+    if (activeView === 'live') initLivePlayer();
   }
+
+  // --- Owner-Controlled Synchronized Live Watch Party ---
+  const LIVE_VOL_KEY = 'tga2026_live_vol';
+  try {
+    const savedVol = localStorage.getItem(LIVE_VOL_KEY);
+    if (savedVol !== null) liveVolume.value = savedVol;
+  } catch {
+    // ignore
+  }
+
+  function isLiveOwner() {
+    return Boolean(state.live && state.live.ownerVoterId && state.live.ownerVoterId === localVoterId);
+  }
+
+  function getExpectedLiveTime() {
+    const l = state.live;
+    if (!l) return 0;
+    const base = Math.max(0, Number(l.currentTime) || 0);
+    if (!l.playing) return base;
+    const elapsed = Math.max(0, (Date.now() - (l.receivedAt || Date.now())) / 1000);
+    return base + elapsed;
+  }
+
+  function formatSeconds(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    const mm = String(m).padStart(2, '0');
+    const ss = String(r).padStart(2, '0');
+    return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+  }
+
+  function initLivePlayer() {
+    if (livePlayer || typeof window.YT === 'undefined' || !window.YT.Player) return;
+    const videoId = (state.live && state.live.videoId) || '_e0oJSfmIFU';
+    liveLoadedVideoId = videoId;
+
+    livePlayer = new window.YT.Player('ytLivePlayer', {
+      videoId,
+      playerVars: {
+        autoplay: 0,
+        controls: 0,
+        disablekb: 1,
+        modestbranding: 1,
+        rel: 0,
+        playsinline: 1
+      },
+      events: {
+        onReady: (e) => {
+          liveReady = true;
+          e.target.setVolume(Number(liveVolume.value || 65));
+          if (liveMuted) e.target.mute();
+          applyLivePlaybackState(true);
+        }
+      }
+    });
+  }
+
+  function applyLivePlaybackState(forceSeek = false) {
+    if (!liveReady || !livePlayer || activeView !== 'live') return;
+    const l = state.live;
+    if (!l) return;
+
+    if (l.videoId && l.videoId !== liveLoadedVideoId) {
+      liveLoadedVideoId = l.videoId;
+      livePlayer.loadVideoById({ videoId: l.videoId, startSeconds: getExpectedLiveTime() });
+      if (!l.playing) {
+        setTimeout(() => {
+          if (livePlayer && !state.live.playing) livePlayer.pauseVideo();
+        }, 350);
+      }
+      return;
+    }
+
+    const expected = getExpectedLiveTime();
+    const actual = typeof livePlayer.getCurrentTime === 'function' ? livePlayer.getCurrentTime() : 0;
+    const drift = Math.abs(actual - expected);
+
+    if (forceSeek || drift > 1.6) {
+      livePlayer.seekTo(expected, true);
+    }
+
+    const pState = typeof livePlayer.getPlayerState === 'function' ? livePlayer.getPlayerState() : -1;
+    if (l.playing) {
+      if (pState !== window.YT.PlayerState.PLAYING && pState !== window.YT.PlayerState.BUFFERING) {
+        livePlayer.playVideo();
+      }
+    } else if (pState === window.YT.PlayerState.PLAYING || pState === window.YT.PlayerState.BUFFERING) {
+      livePlayer.pauseVideo();
+    }
+  }
+
+  function renderLiveUI() {
+    const l = state.live || {};
+    const owner = isLiveOwner();
+    const hasOwner = Boolean(l.ownerVoterId);
+
+    liveNavDot.classList.toggle('on-air', Boolean(l.playing));
+    liveStatusPill.classList.toggle('on-air', Boolean(l.playing));
+    liveStatusLabel.textContent = l.playing ? 'EN VIVO' : 'PAUSADO';
+
+    liveOwnerControls.classList.toggle('hidden', !owner);
+    liveViewerControls.classList.toggle('hidden', owner);
+    liveUrlForm.classList.toggle('hidden', !owner);
+    liveTimeline.disabled = !owner;
+
+    livePlayBtn.textContent = l.playing ? '⏸' : '▶';
+
+    if (owner) {
+      liveOwnerText.textContent = '★ Eres el dueño del Live';
+      claimOwnerBtn.classList.add('hidden');
+      releaseOwnerBtn.classList.remove('hidden');
+    } else if (hasOwner) {
+      liveOwnerText.textContent = `Controlado por ${l.ownerName || 'Anfitrión'}`;
+      claimOwnerBtn.classList.add('hidden');
+      releaseOwnerBtn.classList.add('hidden');
+    } else {
+      liveOwnerText.textContent = 'Sin anfitrión asignado';
+      claimOwnerBtn.classList.remove('hidden');
+      releaseOwnerBtn.classList.add('hidden');
+    }
+  }
+
+  // Owner controls
+  livePlayBtn.addEventListener('click', () => {
+    if (!isLiveOwner()) return;
+    const cur = liveReady && livePlayer ? livePlayer.getCurrentTime() : getExpectedLiveTime();
+    socket.emit('live:control', {
+      action: state.live.playing ? 'pause' : 'play',
+      time: cur
+    });
+  });
+
+  liveBack10Btn.addEventListener('click', () => {
+    if (!isLiveOwner()) return;
+    const cur = liveReady && livePlayer ? livePlayer.getCurrentTime() : getExpectedLiveTime();
+    socket.emit('live:control', { action: 'seek', time: Math.max(0, cur - 10) });
+  });
+
+  liveFwd10Btn.addEventListener('click', () => {
+    if (!isLiveOwner()) return;
+    const cur = liveReady && livePlayer ? livePlayer.getCurrentTime() : getExpectedLiveTime();
+    socket.emit('live:control', { action: 'seek', time: cur + 10 });
+  });
+
+  liveTimeline.addEventListener('input', () => {
+    if (!isLiveOwner()) return;
+    liveSeeking = true;
+    const dur = liveReady && livePlayer ? livePlayer.getDuration() || 0 : 0;
+    liveTimeReadout.textContent = `${formatSeconds(liveTimeline.value)} / ${formatSeconds(dur)}`;
+  });
+
+  liveTimeline.addEventListener('change', () => {
+    if (!isLiveOwner()) return;
+    liveSeeking = false;
+    socket.emit('live:control', { action: 'seek', time: Number(liveTimeline.value) || 0 });
+  });
+
+  liveUrlForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!isLiveOwner()) return;
+    const url = liveUrlInput.value.trim();
+    if (!url) return;
+    socket.emit('live:control', { action: 'setVideo', videoUrl: url });
+    liveUrlInput.value = '';
+    showToast('Stream actualizado para todos');
+  });
+
+  claimOwnerBtn.addEventListener('click', () => socket.emit('live:claimOwner'));
+  releaseOwnerBtn.addEventListener('click', () => socket.emit('live:releaseOwner'));
+
+  // Viewer manual resync (also unlocks browser autoplay audio)
+  liveSyncBtn.addEventListener('click', () => {
+    if (!livePlayer) initLivePlayer();
+    applyLivePlaybackState(true);
+    showToast('Sincronizado con el Live');
+  });
+
+  // Personal volume, mute & fullscreen (never synced)
+  liveVolume.addEventListener('input', () => {
+    const vol = Number(liveVolume.value || 65);
+    try { localStorage.setItem(LIVE_VOL_KEY, String(vol)); } catch {}
+    if (liveReady && livePlayer) {
+      livePlayer.unMute();
+      liveMuted = false;
+      liveMuteBtn.textContent = vol === 0 ? '🔇' : '🔊';
+      livePlayer.setVolume(vol);
+    }
+  });
+
+  liveMuteBtn.addEventListener('click', () => {
+    liveMuted = !liveMuted;
+    liveMuteBtn.textContent = liveMuted ? '🔇' : '🔊';
+    if (liveReady && livePlayer) {
+      if (liveMuted) livePlayer.mute();
+      else livePlayer.unMute();
+    }
+  });
+
+  liveFullscreenBtn.addEventListener('click', () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (livePlayerShell.requestFullscreen) {
+      livePlayerShell.requestFullscreen().catch(() => {});
+    }
+  });
+
+  // Live UI clock + owner heartbeat + viewer drift correction
+  let ownerHeartbeatTick = 0;
+  setInterval(() => {
+    if (activeView !== 'live' || !liveReady || !livePlayer) return;
+    const dur = typeof livePlayer.getDuration === 'function' ? livePlayer.getDuration() || 0 : 0;
+    const cur = typeof livePlayer.getCurrentTime === 'function' ? livePlayer.getCurrentTime() || 0 : getExpectedLiveTime();
+
+    if (dur > 0 && !liveSeeking) {
+      liveTimeline.max = String(Math.floor(dur));
+      liveTimeline.value = String(Math.floor(cur));
+    }
+    liveTimeReadout.textContent = `${formatSeconds(cur)} / ${formatSeconds(dur)}`;
+
+    if (isLiveOwner() && state.live.playing) {
+      ownerHeartbeatTick++;
+      if (ownerHeartbeatTick % 5 === 0) {
+        socket.emit('live:control', { action: 'sync', time: cur });
+      }
+    } else if (!isLiveOwner() && state.live.playing) {
+      const expected = getExpectedLiveTime();
+      if (Math.abs(cur - expected) > 2.2) {
+        livePlayer.seekTo(expected, true);
+      }
+    }
+  }, 1000);
 
   function playPersonalRadio() {
     ytWantPlay = true;
