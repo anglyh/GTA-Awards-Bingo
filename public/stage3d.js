@@ -75,6 +75,9 @@
   // Live theme color updates from app.js
   window.addEventListener('theme:changed', (e) => {
     const t = (e && e.detail) || {};
+    shards.forEach((s) => {
+      s.mesh.visible = t.preset !== 'gta6';
+    });
     if (t.preset === 'neon') {
       particleMat.color.set(t.accent2 || '#FF7A3D');
       particleMat.opacity = 0.65;
@@ -83,12 +86,8 @@
         s.mat.opacity = 0.24;
       });
     } else if (t.preset === 'gta6') {
-      particleMat.color.set(t.accent2 || '#2df1dd');
-      particleMat.opacity = 0.65;
-      shards.forEach((s, idx) => {
-        s.mat.color.set(idx % 2 === 0 ? (t.accent || '#fe74a7') : '#ffffff');
-        s.mat.opacity = 0.24;
-      });
+      particleMat.color.set('#ffd9c2');
+      particleMat.opacity = 0.6;
     } else {
       particleMat.color.set(t.accent2 || '#e8c766');
       particleMat.opacity = 0.5;
