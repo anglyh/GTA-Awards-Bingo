@@ -56,6 +56,10 @@
   const themeAccentInput = document.getElementById('themeAccentInput');
   const themeAccent2Input = document.getElementById('themeAccent2Input');
 
+  // Reactions DOM
+  const reactionLayer = document.getElementById('reactionLayer');
+  const reactBtns = document.querySelectorAll('.react-btn');
+
   // Personal GTA VI Radio DOM (YouTube loop: ryTcdiKr-Zk)
   const radioHud = document.getElementById('radioHud');
   const radioEq = document.getElementById('radioEq');
@@ -662,6 +666,49 @@
     state.live = { ...live, receivedAt: Date.now() };
     renderLiveUI();
     applyLivePlaybackState(!quiet);
+  });
+
+  // Discord-style floating emoji reactions
+  const MAX_FLOATING_REACTIONS = 40;
+  function spawnFloatingReaction({ emoji, name, color, x }) {
+    if (!reactionLayer || !emoji) return;
+    while (reactionLayer.childElementCount >= MAX_FLOATING_REACTIONS) {
+      reactionLayer.firstElementChild.remove();
+    }
+
+    const el = document.createElement('div');
+    el.className = 'floating-reaction';
+    const leftPct = typeof x === 'number' ? Math.max(6, Math.min(92, x * 100)) : 20 + Math.random() * 60;
+    el.style.left = `${leftPct.toFixed(1)}%`;
+    el.style.setProperty('--drift-mid', `${Math.round((Math.random() - 0.5) * 44)}px`);
+    el.style.setProperty('--drift-end', `${Math.round((Math.random() - 0.5) * 80)}px`);
+    el.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 26)}deg`);
+
+    const emojiEl = document.createElement('span');
+    emojiEl.className = 'floating-reaction-emoji';
+    emojiEl.textContent = emoji;
+    el.appendChild(emojiEl);
+
+    if (name) {
+      const authorEl = document.createElement('span');
+      authorEl.className = 'floating-reaction-author';
+      authorEl.style.background = color || '#f3d98b';
+      authorEl.textContent = name;
+      el.appendChild(authorEl);
+    }
+
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+    reactionLayer.appendChild(el);
+  }
+
+  socket.on('reaction:burst', spawnFloatingReaction);
+
+  reactBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const emoji = btn.dataset.emoji;
+      if (!emoji) return;
+      socket.emit('reaction:send', { emoji });
+    });
   });
 
   let awardsRenderTimer = null;

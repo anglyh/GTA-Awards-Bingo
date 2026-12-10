@@ -2404,6 +2404,119 @@ body {
   width: auto;
 }
 
+/* ==================== DISCORD-STYLE FLOATING REACTIONS ==================== */
+.reaction-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 95;
+  overflow: hidden;
+}
+
+.floating-reaction {
+  position: absolute;
+  bottom: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: discordFloat 2.4s cubic-bezier(0.22, 0.75, 0.35, 1) forwards;
+}
+
+.floating-reaction-emoji {
+  font-size: 2rem;
+  line-height: 1;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
+}
+
+.floating-reaction-author {
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #08080a;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+@keyframes discordFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.45) rotate(0deg);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(var(--drift-mid), -48px, 0) scale(1.18) rotate(var(--rot));
+  }
+  72% {
+    opacity: 0.95;
+    transform: translate3d(var(--drift-end), -290px, 0) scale(1) rotate(calc(var(--rot) * -0.6));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-end), -390px, 0) scale(0.85) rotate(var(--rot));
+  }
+}
+
+.reaction-dock {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(9, 9, 14, 0.84);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme="gta6"] .reaction-dock {
+  border-color: rgba(0, 229, 212, 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 16px rgba(0, 229, 212, 0.14);
+}
+
+.react-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.14s;
+}
+
+.react-btn:hover {
+  transform: translateY(-4px) scale(1.22);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.react-btn:active {
+  transform: scale(0.92);
+}
+
+@media (max-width: 720px) {
+  .reaction-dock {
+    left: 12px;
+    bottom: 14px;
+    padding: 4px 6px;
+  }
+  .react-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 0.95rem;
+  }
+}
+
 /* ==================== FLOATING SHARED GTA VI RADIO HUD ==================== */
 .radio-hud {
   position: fixed;

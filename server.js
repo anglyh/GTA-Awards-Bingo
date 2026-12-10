@@ -1504,6 +1504,26 @@ io.on('connection', (socket) => {
     if (moved) broadcastRoom(currentRoomId);
   });
 
+  const ALLOWED_REACTIONS = new Set(['🔥', '💀', '😂', '🤯', '👏', '🏆', '❤️', '🤡']);
+  let lastReactionTs = 0;
+
+  socket.on('reaction:send', ({ emoji } = {}) => {
+    if (!currentRoomId || typeof emoji !== 'string') return;
+    if (!ALLOWED_REACTIONS.has(emoji)) return;
+    const now = Date.now();
+    if (now - lastReactionTs < 160) return; // max ~6/sec per user
+    lastReactionTs = now;
+
+    const usersMap = roomPresence.get(currentRoomId);
+    const user = usersMap && usersMap.get(socket.id);
+    io.to(currentRoomId).emit('reaction:burst', {
+      emoji,
+      name: user ? user.name : '',
+      color: user ? user.color : '#f3d98b',
+      x: 0.12 + Math.random() * 0.76
+    });
+  });
+
   socket.on('disconnect', () => {
     if (currentRoomId) {
       const usersMap = roomPresence.get(currentRoomId);
