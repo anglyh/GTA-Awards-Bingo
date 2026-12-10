@@ -43,8 +43,10 @@
   const readonlyLoginLink = document.getElementById('readonlyLoginLink');
   const selfColorDot = document.getElementById('selfColorDot');
   const toggleLockBtn = document.getElementById('toggleLockBtn');
-  const segBtns = document.querySelectorAll('.seg-btn');
-  const sizeControl = document.getElementById('sizeControl');
+  const sizeSelect = document.getElementById('sizeSelect');
+  const tgaCountdown = document.getElementById('tgaCountdown');
+  const tgaCountdownLabel = document.getElementById('tgaCountdownLabel');
+  const tgaCountdownTime = document.getElementById('tgaCountdownTime');
   const copyLinkBtn = document.getElementById('copyLinkBtn');
 
   // Navigation
@@ -426,7 +428,6 @@
     bingoView.classList.toggle('hidden', view !== 'bingo');
     awardsView.classList.toggle('hidden', view !== 'awards');
     liveView.classList.toggle('hidden', view !== 'live');
-    sizeControl.classList.toggle('hidden', view !== 'bingo');
 
     if (view === 'awards') {
       if (window.location.hash !== '#premios') {
@@ -447,6 +448,38 @@
   }
 
   navBtns.forEach((btn) => btn.addEventListener('click', () => setActiveView(btn.dataset.view)));
+
+  const TGA_START_MS = Date.UTC(2026, 11, 11, 0, 30, 0);
+  const TGA_LIVE_WINDOW_MS = 4 * 60 * 60 * 1000;
+
+  function formatCountdown(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const days = Math.floor(total / 86400);
+    const h = String(Math.floor((total % 86400) / 3600)).padStart(2, '0');
+    const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+    const s = String(total % 60).padStart(2, '0');
+    return days > 0 ? `${days}d ${h}:${m}:${s}` : `${h}:${m}:${s}`;
+  }
+
+  function tickTgaCountdown() {
+    const diff = TGA_START_MS - Date.now();
+    if (diff > 0) {
+      tgaCountdown.classList.remove('is-live');
+      tgaCountdownLabel.textContent = 'TGA en';
+      tgaCountdownTime.textContent = formatCountdown(diff);
+    } else if (-diff < TGA_LIVE_WINDOW_MS) {
+      tgaCountdown.classList.add('is-live');
+      tgaCountdownLabel.textContent = 'TGA';
+      tgaCountdownTime.textContent = 'EN VIVO';
+    } else {
+      tgaCountdown.classList.add('hidden');
+      clearInterval(tgaCountdownTimer);
+    }
+  }
+
+  const tgaCountdownTimer = setInterval(tickTgaCountdown, 1000);
+  tickTgaCountdown();
+  tgaCountdown.addEventListener('click', () => setActiveView('live'));
 
   function getInitials(name) {
     return String(name || '?')
@@ -1287,7 +1320,7 @@
     document.title = `${state.title || 'BINGO'} · ${eyebrowText}`;
     renderPresence();
 
-    segBtns.forEach((btn) => btn.classList.toggle('active', Number(btn.dataset.size) === state.size));
+    if (document.activeElement !== sizeSelect) sizeSelect.value = String(state.size);
 
     renderRumoredList();
     renderPool();
@@ -2186,8 +2219,10 @@
     }, 350);
   });
 
-  segBtns.forEach((btn) => {
-    btn.addEventListener('click', () => emitAction('board:size', { size: Number(btn.dataset.size) }));
+  sizeSelect.addEventListener('change', () => {
+    const size = Number(sizeSelect.value);
+    if (!emitAction('board:size', { size })) sizeSelect.value = String(state.size);
+    sizeSelect.blur();
   });
 
   autofillBtn.addEventListener('click', () => emitAction('board:autofill'));

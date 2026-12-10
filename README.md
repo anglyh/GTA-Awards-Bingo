@@ -33,4 +33,4 @@ El flujo `.github/workflows/ci-cd.yml` valida sintaxis y ejecuta pruebas de humo
 
 Secretos requeridos en GitHub: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`.
 
-En el VPS, `~/workspace/gta-awards-bingo` contiene `docker-compose.yml` y `deploy.sh` (copias de `deploy/`). La base de datos (`bingo.db`) y las imágenes subidas persisten en el volumen `gta-awards-bingo_storage`. Despliegue manual o rollback: `~/workspace/gta-awards-bingo/deploy.sh <sha|latest>`.
+En el VPS, `~/workspace/gta-awards-bingo` contiene `docker-compose.yml` y `deploy.sh` (copias de `deploy/`). La base de datos (`bingo.db`) y las imágenes subidas persisten en el volumen `gta-awards-bingo_storage`. Durante cada deploy el contenedor se recrea (~1-2 s); el bloque de Caddy usa `lb_try_duration 30s` para retener y reintentar las peticiones en ese intervalo en vez de devolver 502, y el websocket se reconecta solo. Despliegue manual o rollback: `~/workspace/gta-awards-bingo/deploy.sh <sha|latest>`.

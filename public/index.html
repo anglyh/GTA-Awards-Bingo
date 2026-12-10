@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261210-auth" />
+  <link rel="stylesheet" href="styles.css?v=20261210-countdown" />
 </head>
 <body>
   <div class="gta-backdrop" aria-hidden="true"></div>
@@ -50,6 +50,11 @@
           <span class="live-nav-dot" id="liveNavDot"></span>
           <span>Live</span>
         </button>
+        <button type="button" class="tga-countdown" id="tgaCountdown" title="The Game Awards 2026 · 10 dic, 7:30 PM ET">
+          <span class="tga-countdown-dot"></span>
+          <span class="tga-countdown-label" id="tgaCountdownLabel">TGA en</span>
+          <span class="tga-countdown-time" id="tgaCountdownTime">--:--:--</span>
+        </button>
       </nav>
 
       <div class="topbar-right">
@@ -60,12 +65,6 @@
           <span class="admin-tag hidden" id="adminTag">Admin</span>
           <a class="btn-discord hidden" id="loginBtn" href="/auth/discord/login">Entrar con Discord</a>
           <button type="button" class="btn-outline-sm hidden" id="logoutBtn">Salir</button>
-        </div>
-
-        <div class="size-inline" id="sizeControl" role="group" aria-label="Tamaño">
-          <button type="button" class="seg-btn" data-size="3">3×3</button>
-          <button type="button" class="seg-btn" data-size="4">4×4</button>
-          <button type="button" class="seg-btn active" data-size="5">5×5</button>
         </div>
 
         <button type="button" class="btn-outline-sm" id="openThemeBtn">Diseño</button>
@@ -131,6 +130,14 @@
       <section class="board-section" aria-label="Tablero de bingo">
         <div class="board-toolbar">
           <div class="board-meta">
+            <label class="size-select-wrap" id="sizeControl">
+              <span class="size-select-label">Tablero</span>
+              <select class="size-select" id="sizeSelect" aria-label="Tamaño del tablero">
+                <option value="3">3×3</option>
+                <option value="4">4×4</option>
+                <option value="5" selected>5×5</option>
+              </select>
+            </label>
             <span class="meta-subtle" id="boardProgress">0 / 25</span>
             <span class="bingo-badge hidden" id="bingoBadge">¡BINGO!</span>
           </div>
@@ -398,6 +405,6 @@
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="stage3d.js?v=20261210"></script>
-  <script src="app.js?v=20261210-auth"></script>
+  <script src="app.js?v=20261210-countdown"></script>
 </body>
 </html>

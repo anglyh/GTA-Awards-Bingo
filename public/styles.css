@@ -755,31 +755,6 @@ body {
   padding: 2px;
 }
 
-.size-inline {
-  display: inline-flex;
-  gap: 6px;
-}
-
-.seg-btn {
-  font-family: inherit;
-  font-size: 0.74rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: transparent;
-  border: none;
-  padding: 4px 6px;
-  cursor: pointer;
-  transition: color 0.15s;
-}
-
-.seg-btn:hover {
-  color: var(--text);
-}
-
-.seg-btn.active {
-  color: var(--gold-bright);
-}
-
 .btn-gold {
   font-family: inherit;
   font-size: 0.78rem;
@@ -2977,4 +2952,110 @@ body.is-readonly #liveUrlForm {
 
 body.is-readonly .title-input {
   pointer-events: none;
+}
+
+.tga-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--hairline-gold);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.tga-countdown:hover {
+  border-color: var(--gold-bright);
+  background: rgba(212, 175, 55, 0.08);
+}
+
+.tga-countdown.hidden {
+  display: none;
+}
+
+.tga-countdown-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.tga-countdown-label {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tga-countdown-time {
+  font-weight: 600;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.tga-countdown.is-live {
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+.tga-countdown.is-live .tga-countdown-dot {
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+  animation: tga-live-pulse 1.4s ease-in-out infinite;
+}
+
+.tga-countdown.is-live .tga-countdown-time {
+  color: #f87171;
+}
+
+@keyframes tga-live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.size-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.size-select-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.size-select {
+  appearance: none;
+  color-scheme: dark;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--gold-bright);
+  background-color: rgba(255, 255, 255, 0.03);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--gold) 50%),
+    linear-gradient(135deg, var(--gold) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  border: 1px solid var(--hairline-gold);
+  border-radius: 999px;
+  padding: 4px 26px 4px 12px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.size-select:hover,
+.size-select:focus-visible {
+  border-color: var(--gold-bright);
+}
+
+.size-select option {
+  color: var(--text);
+  background: var(--bg);
 }
