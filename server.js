@@ -1504,7 +1504,20 @@ io.on('connection', (socket) => {
     if (moved) broadcastRoom(currentRoomId);
   });
 
-  const ALLOWED_REACTIONS = new Set(['🔥', '💀', '😂', '🤯', '👏', '🏆', '❤️', '🤡']);
+  const ALLOWED_REACTIONS = new Set([
+    'img:boar-boom',
+    'img:hype-face',
+    'img:cry-face',
+    'img:me-vengo',
+    '🔥',
+    '💀',
+    '😂',
+    '🤯',
+    '👏',
+    '🏆',
+    '❤️',
+    '🤡'
+  ]);
   let lastReactionTs = 0;
 
   socket.on('reaction:send', ({ emoji } = {}) => {

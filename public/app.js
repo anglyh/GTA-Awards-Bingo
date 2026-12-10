@@ -684,10 +684,19 @@
     el.style.setProperty('--drift-end', `${Math.round((Math.random() - 0.5) * 80)}px`);
     el.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 26)}deg`);
 
-    const emojiEl = document.createElement('span');
-    emojiEl.className = 'floating-reaction-emoji';
-    emojiEl.textContent = emoji;
-    el.appendChild(emojiEl);
+    if (emoji.startsWith('img:')) {
+      const key = emoji.slice(4).replace(/[^a-z0-9-]/gi, '');
+      const img = document.createElement('img');
+      img.className = 'floating-reaction-img';
+      img.src = `/assets/emojis/${key}.png`;
+      img.alt = '';
+      el.appendChild(img);
+    } else {
+      const emojiEl = document.createElement('span');
+      emojiEl.className = 'floating-reaction-emoji';
+      emojiEl.textContent = emoji;
+      el.appendChild(emojiEl);
+    }
 
     if (name) {
       const authorEl = document.createElement('span');

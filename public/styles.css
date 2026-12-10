@@ -2431,6 +2431,13 @@ body {
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
 }
 
+.floating-reaction-img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+}
+
 .floating-reaction-author {
   font-size: 0.62rem;
   font-weight: 600;
@@ -2493,6 +2500,13 @@ body {
   display: grid;
   place-items: center;
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.14s;
+}
+
+.react-btn img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .react-btn:hover {
