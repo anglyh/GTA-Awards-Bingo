@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BINGO · The Game Awards 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="gta-backdrop" aria-hidden="true"></div>
+  <canvas id="stage3d" aria-hidden="true"></canvas>
+  <div class="stage-vignette" aria-hidden="true"></div>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <div class="app" id="appRoot">
+    <div class="cursor-layer" id="cursorLayer" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="eyebrow-row">
+          <span class="eyebrow" id="siteEyebrow">THE GAME AWARDS · 2026</span>
+          <span class="vice-script-tag" aria-hidden="true">Vice City · Leonida</span>
+        </div>
+        <div class="title-row">
+          <input
+            id="boardTitle"
+            class="title-input"
+            type="text"
+            value="BINGO"
+            maxlength="60"
+            aria-label="Título"
+          />
+          <span class="presence-inline" id="statusPill" title="Conectados">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="userCount">1</span>
+            <span class="avatar-dots" id="avatarDots"></span>
+          </span>
+        </div>
+      </div>
+
+      <nav class="main-nav" role="navigation" aria-label="Navegación">
+        <button type="button" class="nav-btn active" data-view="bingo">Tablero</button>
+        <button type="button" class="nav-btn" data-view="awards">
+          Premios <span class="nav-count" id="navVotesBadge">0/30</span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="user-badge-wrap">
+          <span class="self-dot" id="selfColorDot"></span>
+          <span class="self-name-label" id="selfNameDisplay">Jugador</span>
+          <button type="button" class="btn-outline-sm" id="changeNameBtn">Cambiar nombre</button>
+        </div>
+
+        <div class="size-inline" id="sizeControl" role="group" aria-label="Tamaño">
+          <button type="button" class="seg-btn" data-size="3">3×3</button>
+          <button type="button" class="seg-btn" data-size="4">4×4</button>
+          <button type="button" class="seg-btn active" data-size="5">5×5</button>
+        </div>
+
+        <button type="button" class="btn-outline-sm" id="openThemeBtn">Diseño</button>
+        <button type="button" class="btn-gold" id="copyLinkBtn">Compartir</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: BINGO -->
+    <main class="workspace" id="bingoView">
+      <aside class="pool-column" id="poolDropZone" aria-label="Juegos">
+        <div class="search-wrap">
+          <form id="addCardForm" class="add-form">
+            <input
+              id="cardInput"
+              type="text"
+              placeholder="Buscar juego o crear carta..."
+              maxlength="120"
+              autocomplete="off"
+            />
+            <input
+              id="customImageInput"
+              type="file"
+              accept="image/*"
+              class="hidden"
+              aria-label="Subir imagen personalizada"
+            />
+            <button type="button" class="btn-upload" id="uploadImageBtn" title="Subir imagen personalizada" aria-label="Subir imagen personalizada">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <circle cx="8.5" cy="10" r="1.5" />
+                <path d="M21 15l-4.5-4.5L9 18" />
+              </svg>
+            </button>
+            <button type="submit" class="btn-plus" aria-label="Agregar">+</button>
+          </form>
+          <div class="upload-preview hidden" id="uploadPreview">
+            <img id="uploadPreviewImg" alt="Vista previa" />
+            <span>Imagen lista para agregar</span>
+            <button type="button" class="upload-clear" id="clearUploadBtn" aria-label="Quitar imagen">×</button>
+          </div>
+          <div class="search-dropdown hidden" id="searchDropdown" role="listbox"></div>
+        </div>
+
+        <div class="minimal-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="pool" role="tab" aria-selected="true">
+            Lista <span class="tab-count" id="poolTabCount">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="rumored" role="tab" aria-selected="false">
+            Rumoreados <span class="tab-count" id="rumoredTabCount">…</span>
+          </button>
+        </div>
+
+        <div class="pool-grid" id="poolList"></div>
+        <div class="pool-grid hidden" id="rumoredList"></div>
+      </aside>
+
+      <section class="board-section" aria-label="Tablero de bingo">
+        <div class="board-toolbar">
+          <div class="board-meta">
+            <span class="meta-subtle" id="boardProgress">0 / 25</span>
+            <span class="bingo-badge hidden" id="bingoBadge">¡BINGO!</span>
+          </div>
+
+          <div class="toolbar-actions">
+            <button type="button" class="text-action" id="autofillBtn">Auto-llenar</button>
+            <button type="button" class="text-action" id="shuffleBtn">Mezclar</button>
+            <button type="button" class="text-action" id="clearMarksBtn">Limpiar marcas</button>
+            <button type="button" class="text-action" id="returnAllBtn">Vaciar</button>
+          </div>
+        </div>
+
+        <div class="board-grid" id="boardGrid" data-size="5"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: AWARDS & 3D FLIP VOTING -->
+    <section class="awards-view hidden" id="awardsView" aria-label="Premios 2026">
+      <div class="awards-header">
+        <div class="awards-subnav" role="tablist">
+          <button type="button" class="subnav-btn active" data-awards-mode="categories" role="tab" aria-selected="true">
+            Nominados
+          </button>
+          <button type="button" class="subnav-btn" data-awards-mode="registry" role="tab" aria-selected="false">
+            Registro <span class="subnav-count" id="registryCountBadge">0</span>
+          </button>
+        </div>
+
+        <div class="awards-header-right">
+          <button type="button" class="btn-outline-sm" id="toggleLockBtn">Cerrar votaciones</button>
+          <div class="awards-progress-inline">
+            <span id="myVotesStat">0 / 30</span>
+            <div class="mini-bar"><div class="mini-bar-fill" id="myVotesBar"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="awardsCategoriesWrap">
+        <div class="awards-controls">
+          <div class="group-filters" id="groupFilters" role="tablist">
+            <button type="button" class="filter-pill active" data-group="all">Todas</button>
+            <button type="button" class="filter-pill" data-group="Principales">Principales</button>
+            <button type="button" class="filter-pill" data-group="Géneros">Géneros</button>
+            <button type="button" class="filter-pill" data-group="Comunidad & Media">Comunidad</button>
+            <button type="button" class="filter-pill" data-group="Esports">Esports</button>
+          </div>
+
+          <input
+            id="awardsFilterInput"
+            class="minimal-search"
+            type="text"
+            placeholder="Filtrar..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="awards-list" id="awardsList"></div>
+      </div>
+
+      <div class="registry-wrap hidden" id="awardsRegistryWrap">
+        <div class="registry-grid">
+          <section class="registry-col">
+            <div class="registry-head">
+              <h2>Por participante</h2>
+              <span class="meta-subtle" id="votersTotalCount">0</span>
+            </div>
+            <div class="ballots-list" id="ballotsList"></div>
+          </section>
+
+          <section class="registry-col">
+            <div class="registry-head">
+              <h2>Actividad</h2>
+              <span class="meta-subtle" id="historyTotalCount">0</span>
+            </div>
+            <div class="history-list" id="voteHistoryList"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop hidden" id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+    <form class="modal-box" id="nameModalForm">
+      <h3 id="nameModalTitle">Cambiar nombre</h3>
+      <input
+        id="playerNameInput"
+        class="modal-input"
+        type="text"
+        placeholder="Escribe tu nombre..."
+        maxlength="24"
+        autocomplete="off"
+      />
+      <div class="modal-actions">
+        <button type="button" class="text-action" id="cancelNameBtn">Cancelar</button>
+        <button type="submit" class="btn-gold">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop hidden" id="themeModal" role="dialog" aria-modal="true" aria-labelledby="themeModalTitle">
+    <form class="modal-box modal-box-wide" id="themeModalForm">
+      <h3 id="themeModalTitle">Editar diseño</h3>
+
+      <div class="theme-presets">
+        <button type="button" class="preset-card active" data-preset="tga">
+          <span class="preset-swatch preset-swatch-tga"></span>
+          <span class="preset-copy">
+            <strong>TGA 2026</strong>
+            <small>THE GAME AWARDS · 2026</small>
+          </span>
+        </button>
+        <button type="button" class="preset-card" data-preset="gta6">
+          <span class="preset-swatch preset-swatch-gta6"></span>
+          <span class="preset-copy">
+            <strong>GTA VI</strong>
+            <small>THE GTA AWARDS</small>
+          </span>
+        </button>
+      </div>
+
+      <label class="theme-field">
+        <span>Subtítulo superior</span>
+        <input id="themeEyebrowInput" class="modal-input" type="text" maxlength="48" autocomplete="off" />
+      </label>
+
+      <div class="theme-colors-row">
+        <label class="color-field">
+          <span>Fondo</span>
+          <input id="themeBgInput" type="color" value="#050507" />
+        </label>
+        <label class="color-field">
+          <span>Acento 1</span>
+          <input id="themeAccentInput" type="color" value="#d4af37" />
+        </label>
+        <label class="color-field">
+          <span>Acento 2</span>
+          <input id="themeAccent2Input" type="color" value="#f7e199" />
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="text-action" id="cancelThemeBtn">Cancelar</button>
+        <button type="submit" class="btn-gold">Aplicar a todos</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Personal GTA VI Radio HUD (YouTube loop) -->
+  <div class="radio-hud hidden" id="radioHud" aria-label="Radio personal GTA VI">
+    <div class="radio-info-btn">
+      <span class="radio-eq" id="radioEq" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </span>
+      <span class="radio-copy">
+        <strong>VICE CITY RADIO</strong>
+        <small id="radioStatusText">En bucle · Personal</small>
+      </span>
+    </div>
+
+    <div class="radio-controls">
+      <button type="button" class="radio-play-btn" id="radioPlayBtn" title="Reproducir / Pausar" aria-label="Reproducir">▶</button>
+      <input
+        id="radioVolume"
+        class="radio-volume"
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        value="45"
+        aria-label="Volumen"
+      />
+    </div>
+    <div class="yt-hidden-host" aria-hidden="true">
+      <div id="ytRadioPlayer"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="stage3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

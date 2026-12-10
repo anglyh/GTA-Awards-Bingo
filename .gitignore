@@ -1,0 +1,8 @@
+node_modules/
+data/backups/
+data/rooms.json
+data/rooms.json.tmp
+public/uploads/custom-*
+.DS_Store
+Thumbs.db
+*.log

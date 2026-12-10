@@ -1,0 +1,15 @@
+{
+  "name": "bingo-cooperativo",
+  "version": "1.0.0",
+  "description": "App minimalista de bingo cooperativo en línea con drag and drop en tiempo real",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "tunnel": "npx --yes cloudflared tunnel --url http://localhost:3000"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}

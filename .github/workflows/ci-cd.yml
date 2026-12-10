@@ -1,0 +1,66 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  ci:
+    name: Build, Lint & Smoke Test
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax validation
+        run: |
+          node --check server.js
+          node --check data/awards2026.js
+          node --check data/defaultCards.js
+          node --check data/gta6Radio.js
+          node --check public/app.js
+          node --check public/stage3d.js
+
+      - name: Server smoke test
+        run: |
+          PORT=3099 node server.js &
+          SERVER_PID=$!
+          sleep 2
+          curl -fsS http://127.0.0.1:3099/health | grep -q '"ok":true'
+          curl -fsS http://127.0.0.1:3099/ | grep -q 'BINGO'
+          curl -fsS http://127.0.0.1:3099/api/awards | grep -q 'game-of-the-year'
+          curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:3099/assets/gta6-bg.jpg | grep -q '200'
+          kill $SERVER_PID || true
+
+  cd:
+    name: Build Container & Deploy
+    needs: ci
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production Docker image
+        run: docker build -t gta-awards-bingo:${{ github.sha }} .
+
+      - name: Trigger deploy webhook (if configured)
+        if: ${{ secrets.DEPLOY_WEBHOOK_URL != '' }}
+        run: curl -fsS -X POST "${{ secrets.DEPLOY_WEBHOOK_URL }}"

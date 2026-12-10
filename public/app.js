@@ -1,0 +1,1877 @@
+(() => {
+  const socket = io({ transports: ['websocket', 'polling'] });
+
+  const params = new URLSearchParams(window.location.search);
+  const roomId = (params.get('sala') || 'principal').trim().toLowerCase();
+  const NAME_STORAGE_KEY = 'tga2026_bingo_name';
+  const VOTER_ID_STORAGE_KEY = 'tga2026_voter_id';
+
+  function readCookie(name) {
+    const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return match ? decodeURIComponent(match[1]) : '';
+  }
+
+  function writeCookie(name, value) {
+    try {
+      document.cookie = `${name}=${encodeURIComponent(value)}; max-age=31536000; path=/; SameSite=Lax`;
+    } catch {
+      // ignore
+    }
+  }
+
+  function getOrCreateVoterId() {
+    let id = '';
+    try {
+      id = localStorage.getItem(VOTER_ID_STORAGE_KEY) || '';
+    } catch {
+      // ignore
+    }
+    if (!id) id = readCookie(VOTER_ID_STORAGE_KEY);
+    if (!id) {
+      id = 'v_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+    try {
+      localStorage.setItem(VOTER_ID_STORAGE_KEY, id);
+    } catch {
+      // ignore
+    }
+    writeCookie(VOTER_ID_STORAGE_KEY, id);
+    return id;
+  }
+
+  const localVoterId = getOrCreateVoterId();
+
+  // DOM
+  const appRoot = document.getElementById('appRoot');
+  const cursorLayer = document.getElementById('cursorLayer');
+  const boardTitleInput = document.getElementById('boardTitle');
+  const siteEyebrow = document.getElementById('siteEyebrow');
+  const openThemeBtn = document.getElementById('openThemeBtn');
+  const themeModal = document.getElementById('themeModal');
+  const themeModalForm = document.getElementById('themeModalForm');
+  const cancelThemeBtn = document.getElementById('cancelThemeBtn');
+  const presetCards = document.querySelectorAll('.preset-card');
+  const themeEyebrowInput = document.getElementById('themeEyebrowInput');
+  const themeBgInput = document.getElementById('themeBgInput');
+  const themeAccentInput = document.getElementById('themeAccentInput');
+  const themeAccent2Input = document.getElementById('themeAccent2Input');
+
+  // Personal GTA VI Radio DOM (YouTube loop: ryTcdiKr-Zk)
+  const radioHud = document.getElementById('radioHud');
+  const radioEq = document.getElementById('radioEq');
+  const radioStatusText = document.getElementById('radioStatusText');
+  const radioPlayBtn = document.getElementById('radioPlayBtn');
+  const radioVolume = document.getElementById('radioVolume');
+  const statusDot = document.getElementById('statusDot');
+  const userCountEl = document.getElementById('userCount');
+  const avatarDotsEl = document.getElementById('avatarDots');
+  const statusPill = document.getElementById('statusPill');
+  const selfNameDisplay = document.getElementById('selfNameDisplay');
+  const changeNameBtn = document.getElementById('changeNameBtn');
+  const nameModal = document.getElementById('nameModal');
+  const nameModalForm = document.getElementById('nameModalForm');
+  const cancelNameBtn = document.getElementById('cancelNameBtn');
+  const playerNameInput = document.getElementById('playerNameInput');
+  const selfColorDot = document.getElementById('selfColorDot');
+  const toggleLockBtn = document.getElementById('toggleLockBtn');
+  const segBtns = document.querySelectorAll('.seg-btn');
+  const sizeControl = document.getElementById('sizeControl');
+  const copyLinkBtn = document.getElementById('copyLinkBtn');
+
+  // Navigation
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const navVotesBadge = document.getElementById('navVotesBadge');
+  const bingoView = document.getElementById('bingoView');
+  const awardsView = document.getElementById('awardsView');
+
+  // Bingo DOM
+  const poolDropZone = document.getElementById('poolDropZone');
+  const poolTabCountEl = document.getElementById('poolTabCount');
+  const rumoredTabCountEl = document.getElementById('rumoredTabCount');
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const poolListEl = document.getElementById('poolList');
+  const rumoredListEl = document.getElementById('rumoredList');
+  const addCardForm = document.getElementById('addCardForm');
+  const cardInput = document.getElementById('cardInput');
+  const customImageInput = document.getElementById('customImageInput');
+  const uploadImageBtn = document.getElementById('uploadImageBtn');
+  const uploadPreview = document.getElementById('uploadPreview');
+  const uploadPreviewImg = document.getElementById('uploadPreviewImg');
+  const clearUploadBtn = document.getElementById('clearUploadBtn');
+  const searchDropdown = document.getElementById('searchDropdown');
+
+  const boardGridEl = document.getElementById('boardGrid');
+  const boardProgressEl = document.getElementById('boardProgress');
+  const bingoBadgeEl = document.getElementById('bingoBadge');
+  const autofillBtn = document.getElementById('autofillBtn');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const clearMarksBtn = document.getElementById('clearMarksBtn');
+  const returnAllBtn = document.getElementById('returnAllBtn');
+
+  // Awards DOM
+  const awardsListEl = document.getElementById('awardsList');
+  const awardsCategoriesWrap = document.getElementById('awardsCategoriesWrap');
+  const awardsRegistryWrap = document.getElementById('awardsRegistryWrap');
+  const subnavBtns = document.querySelectorAll('.subnav-btn');
+  const registryCountBadge = document.getElementById('registryCountBadge');
+  const votersTotalCount = document.getElementById('votersTotalCount');
+  const historyTotalCount = document.getElementById('historyTotalCount');
+  const ballotsListEl = document.getElementById('ballotsList');
+  const voteHistoryListEl = document.getElementById('voteHistoryList');
+  const groupFilterBtns = document.querySelectorAll('.filter-pill');
+  const awardsFilterInput = document.getElementById('awardsFilterInput');
+  const myVotesStat = document.getElementById('myVotesStat');
+  const myVotesBar = document.getElementById('myVotesBar');
+
+  const toastEl = document.getElementById('toast');
+
+  const THEME_PRESETS = {
+    tga: {
+      preset: 'tga',
+      eyebrow: 'THE GAME AWARDS · 2026',
+      bg: '#050507',
+      accent: '#d4af37',
+      accent2: '#f7e199'
+    },
+    gta6: {
+      preset: 'gta6',
+      eyebrow: 'THE GTA AWARDS',
+      bg: '#0d0e12',
+      accent: '#ff2a85',
+      accent2: '#ff7a3d'
+    }
+  };
+
+  let state = {
+    id: roomId,
+    title: 'BINGO',
+    size: 5,
+    pool: [],
+    board: Array(25).fill(null),
+    votes: {},
+    voteHistory: [],
+    winners: {},
+    votingLocked: false,
+    theme: { ...THEME_PRESETS.tga },
+    radio: { currentId: 'flash-fm', tunedBy: null, stations: [] },
+    users: 1,
+    participants: []
+  };
+
+  let radioPlaying = false;
+  let ytPlayer = null;
+  let ytReady = false;
+  let ytWantPlay = false;
+
+  function hexToRgba(hex, alpha) {
+    const clean = String(hex || '#d4af37').replace('#', '');
+    if (clean.length !== 6) return `rgba(212, 175, 55, ${alpha})`;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function applyTheme(theme) {
+    const t = { ...THEME_PRESETS[theme && theme.preset === 'gta6' ? 'gta6' : 'tga'], ...(theme || {}) };
+    const root = document.documentElement;
+    root.dataset.theme = t.preset;
+    root.style.setProperty('--bg', t.bg);
+    root.style.setProperty('--gold', t.accent);
+    root.style.setProperty('--gold-bright', t.accent2);
+    root.style.setProperty('--hairline-gold', hexToRgba(t.accent, 0.42));
+    root.style.setProperty(
+      '--gold-gradient',
+      `linear-gradient(135deg, ${t.accent2} 0%, ${t.accent} 100%)`
+    );
+    if (siteEyebrow) siteEyebrow.textContent = t.eyebrow;
+    document.title = `${state.title || 'BINGO'} · ${t.eyebrow}`;
+    if (radioHud) {
+      const isGta = t.preset === 'gta6';
+      radioHud.classList.toggle('hidden', !isGta);
+      if (!isGta && radioPlaying) {
+        pausePersonalRadio();
+      }
+    }
+    window.dispatchEvent(new CustomEvent('theme:changed', { detail: t }));
+  }
+
+  let activeView = window.location.hash === '#premios' ? 'awards' : 'bingo';
+  let activeAwardsMode = 'categories';
+  let activeAwardGroup = 'all';
+  let awardsSearchTerm = '';
+  let awardsCategories = [];
+  let awardsLoading = true;
+  const flippedCards = new Set();
+  const expandedBallots = new Set(); // voterIds expanded in registry
+
+  let rumoredGames = [];
+  let rumoredLoading = true;
+  let activeTab = 'pool';
+  let selfUser = { id: null, voterId: localVoterId, name: '', color: '#f3d98b' };
+
+  let draggingPayload = null;
+  let selectedPayload = null;
+  let pendingUploadedImageUrl = null;
+  let toastTimer = null;
+
+  const remoteCursors = new Map();
+
+  function getSavedName() {
+    try {
+      return (localStorage.getItem(NAME_STORAGE_KEY) || '').trim().slice(0, 24);
+    } catch {
+      return '';
+    }
+  }
+
+  function saveName(name) {
+    try {
+      if (name) localStorage.setItem(NAME_STORAGE_KEY, name);
+      else localStorage.removeItem(NAME_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // Clean 3D Card Tilt + Lift/Zoom toward user (no glare/foil)
+  function attach3DTilt(el, maxDeg = 12) {
+    el.classList.add('card3d');
+    el.addEventListener('pointermove', (e) => {
+      if (el.classList.contains('flipped')) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      const rx = ((0.5 - y) * maxDeg * 2).toFixed(2);
+      const ry = ((x - 0.5) * maxDeg * 2).toFixed(2);
+
+      el.classList.add('tilting');
+      el.style.setProperty('--rx', `${rx}deg`);
+      el.style.setProperty('--ry', `${ry}deg`);
+      el.style.setProperty('--tz', '26px');
+      el.style.setProperty('--sc', '1.06');
+    });
+
+    el.addEventListener('pointerleave', () => {
+      el.classList.remove('tilting');
+      el.style.setProperty('--rx', '0deg');
+      el.style.setProperty('--ry', '0deg');
+      el.style.setProperty('--tz', '0px');
+      el.style.setProperty('--sc', '1');
+    });
+  }
+
+  // Client-side image resize + WebP/JPEG compression with strict 350 KB cap
+  function compressImageToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      if (file.size > 12 * 1024 * 1024) {
+        return reject(new Error('Archivo demasiado grande (máx 12 MB antes de comprimir)'));
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Imagen inválida'));
+        img.onload = () => {
+          const MAX = 640;
+          let w = img.width;
+          let h = img.height;
+          if (w > MAX || h > MAX) {
+            if (w >= h) {
+              h = Math.round((h * MAX) / w);
+              w = MAX;
+            } else {
+              w = Math.round((w * MAX) / h);
+              h = MAX;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          // Try WebP first (smaller), fallback to JPEG, and enforce <= 340 KB
+          const testWebp = canvas.toDataURL('image/webp', 0.78);
+          const mime = testWebp.startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
+          let quality = 0.78;
+          let dataUrl = mime === 'image/webp' ? testWebp : canvas.toDataURL('image/jpeg', quality);
+
+          while (dataUrl.length * 0.75 > 340 * 1024 && quality > 0.35) {
+            quality -= 0.12;
+            dataUrl = canvas.toDataURL(mime, quality);
+          }
+
+          if (dataUrl.length * 0.75 > 350 * 1024) {
+            return reject(new Error('No se pudo comprimir por debajo de 350 KB'));
+          }
+          resolve(dataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function clearPendingUpload() {
+    pendingUploadedImageUrl = null;
+    customImageInput.value = '';
+    uploadPreview.classList.add('hidden');
+    uploadImageBtn.classList.remove('has-file');
+  }
+
+  uploadImageBtn.addEventListener('click', () => customImageInput.click());
+  clearUploadBtn.addEventListener('click', clearPendingUpload);
+
+  customImageInput.addEventListener('change', async () => {
+    const file = customImageInput.files && customImageInput.files[0];
+    if (!file) return;
+    try {
+      showToast('Subiendo imagen...');
+      const dataUrl = await compressImageToDataUrl(file);
+      const resp = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataUrl })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.url) throw new Error(data.error || 'Error subiendo');
+      pendingUploadedImageUrl = data.url;
+      uploadPreviewImg.src = data.url;
+      uploadPreview.classList.remove('hidden');
+      uploadImageBtn.classList.add('has-file');
+      showToast('Imagen lista · Escribe un título y pulsa +');
+      cardInput.focus();
+    } catch (err) {
+      clearPendingUpload();
+      showToast(err.message || 'No se pudo subir la imagen');
+    }
+  });
+
+  // Navigation
+  function setActiveView(view) {
+    activeView = view;
+    navBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.view === view));
+    bingoView.classList.toggle('hidden', view !== 'bingo');
+    awardsView.classList.toggle('hidden', view !== 'awards');
+    sizeControl.classList.toggle('hidden', view !== 'bingo');
+
+    if (view === 'awards') {
+      if (window.location.hash !== '#premios') {
+        history.replaceState(null, '', `${window.location.pathname}${window.location.search}#premios`);
+      }
+      renderAwards();
+    } else if (window.location.hash === '#premios') {
+      history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+  }
+
+  navBtns.forEach((btn) => btn.addEventListener('click', () => setActiveView(btn.dataset.view)));
+
+  function getInitials(name) {
+    return String(name || '?')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('');
+  }
+
+  function getExistingSlugsAndTitles() {
+    const slugs = new Set();
+    const titles = new Set();
+    for (const c of state.pool) {
+      if (c.metacriticSlug) slugs.add(c.metacriticSlug);
+      if (c.text) titles.add(c.text.toLowerCase());
+    }
+    for (const c of state.board) {
+      if (!c) continue;
+      if (c.metacriticSlug) slugs.add(c.metacriticSlug);
+      if (c.text) titles.add(c.text.toLowerCase());
+    }
+    return { slugs, titles };
+  }
+
+  function addGameToRoom(game, targetIndex) {
+    const payload = {
+      text: game.title,
+      image: game.image || null,
+      releaseDate: game.releaseDate || null,
+      metacriticSlug: game.slug || null
+    };
+    if (Number.isInteger(targetIndex)) payload.targetIndex = targetIndex;
+    socket.emit('card:add', payload);
+  }
+
+  // Load Metacritic Rumored & Awards
+  async function loadRumoredGames() {
+    rumoredLoading = true;
+    renderRumoredList();
+    try {
+      const resp = await fetch('/api/metacritic/rumored');
+      const data = await resp.json();
+      rumoredGames = Array.isArray(data.items) ? data.items : [];
+    } catch {
+      rumoredGames = [];
+    } finally {
+      rumoredLoading = false;
+      rumoredTabCountEl.textContent = String(rumoredGames.length);
+      renderRumoredList();
+    }
+  }
+
+  async function loadAwards(silent = false) {
+    if (!silent) {
+      awardsLoading = true;
+      renderAwards();
+    }
+    try {
+      const resp = await fetch('/api/awards');
+      const data = await resp.json();
+      awardsCategories = Array.isArray(data.categories) ? data.categories : [];
+    } catch {
+      if (!silent) awardsCategories = [];
+    } finally {
+      awardsLoading = false;
+      renderAwards();
+    }
+  }
+
+  // Metacritic Live Search
+  let searchTimer = null;
+  let searchAbort = null;
+
+  function closeSearchDropdown() {
+    searchDropdown.classList.add('hidden');
+    searchDropdown.innerHTML = '';
+  }
+
+  async function runMetacriticSearch(query) {
+    if (searchAbort) searchAbort.abort();
+    searchAbort = new AbortController();
+
+    searchDropdown.classList.remove('hidden');
+    searchDropdown.innerHTML = '<div class="search-status">Buscando en Metacritic...</div>';
+
+    try {
+      const resp = await fetch(`/api/metacritic/search?q=${encodeURIComponent(query)}`, {
+        signal: searchAbort.signal
+      });
+      const data = await resp.json();
+      const items = Array.isArray(data.items) ? data.items : [];
+
+      searchDropdown.innerHTML = '';
+
+      if (items.length === 0) {
+        searchDropdown.innerHTML = '<div class="search-status">Sin resultados. Enter para agregar texto.</div>';
+        return;
+      }
+
+      items.forEach((game) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'search-item';
+
+        if (game.image) {
+          const img = document.createElement('img');
+          img.className = 'search-thumb';
+          img.src = game.image;
+          img.alt = '';
+          btn.appendChild(img);
+        }
+
+        const label = document.createElement('div');
+        label.style.display = 'flex';
+        label.style.flexDirection = 'column';
+        label.style.gap = '2px';
+        label.style.minWidth = '0';
+
+        const title = document.createElement('span');
+        title.style.fontSize = '0.8rem';
+        title.style.fontWeight = '500';
+        title.textContent = game.title;
+
+        const meta = document.createElement('span');
+        meta.style.fontSize = '0.68rem';
+        meta.style.color = 'rgba(246,243,235,0.48)';
+        meta.textContent = game.releaseDate || 'TBA';
+
+        label.append(title, meta);
+        btn.appendChild(label);
+
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          addGameToRoom(game);
+          cardInput.value = '';
+          closeSearchDropdown();
+          setActiveTab('pool');
+          showToast(`Agregado: ${game.title}`);
+        });
+
+        searchDropdown.appendChild(btn);
+      });
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      searchDropdown.innerHTML = '<div class="search-status">Error consultando Metacritic.</div>';
+    }
+  }
+
+  cardInput.addEventListener('input', () => {
+    const q = cardInput.value.trim();
+    if (searchTimer) clearTimeout(searchTimer);
+    if (q.length < 2) {
+      closeSearchDropdown();
+      return;
+    }
+    searchTimer = setTimeout(() => runMetacriticSearch(q), 260);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) closeSearchDropdown();
+  });
+
+  // Sidebar Tabs
+  function setActiveTab(tab) {
+    activeTab = tab;
+    tabBtns.forEach((btn) => {
+      const isMatch = btn.dataset.tab === tab;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', String(isMatch));
+    });
+    rumoredListEl.classList.toggle('hidden', tab !== 'rumored');
+    poolListEl.classList.toggle('hidden', tab !== 'pool');
+  }
+
+  tabBtns.forEach((btn) => btn.addEventListener('click', () => setActiveTab(btn.dataset.tab)));
+
+  // Socket sync
+  socket.on('connect', () => {
+    statusDot.classList.remove('offline');
+    socket.emit('room:join', {
+      roomId,
+      name: getSavedName(),
+      voterId: localVoterId
+    });
+  });
+
+  socket.on('disconnect', () => {
+    statusDot.classList.add('offline');
+    clearAllRemoteCursors();
+  });
+
+  socket.on('user:self', (user) => {
+    selfUser = user;
+    selfColorDot.style.background = user.color;
+    selfNameDisplay.textContent = user.name || 'Jugador';
+    if (nameModal.classList.contains('hidden')) {
+      playerNameInput.value = user.name || '';
+    }
+  });
+
+  socket.on('toast', ({ message } = {}) => {
+    if (message) showToast(message);
+  });
+
+  socket.on('room:state', (nextState) => {
+    state = {
+      ...nextState,
+      votes: nextState.votes || {},
+      voteHistory: Array.isArray(nextState.voteHistory) ? nextState.voteHistory : [],
+      winners: nextState.winners || {},
+      votingLocked: Boolean(nextState.votingLocked),
+      theme: nextState.theme || { ...THEME_PRESETS.tga }
+    };
+    applyTheme(state.theme);
+    if (selectedPayload && selectedPayload.kind === 'card') {
+      const stillInPool = state.pool.some((c) => c.id === selectedPayload.cardId);
+      if (!stillInPool) selectedPayload = null;
+    }
+    render();
+  });
+
+  socket.on('room:theme', ({ theme } = {}) => {
+    if (!theme) return;
+    state.theme = theme;
+    applyTheme(state.theme);
+  });
+
+  let awardsRenderTimer = null;
+  function scheduleRenderAwards() {
+    if (awardsRenderTimer) return;
+    awardsRenderTimer = setTimeout(() => {
+      awardsRenderTimer = null;
+      renderAwards();
+    }, 100);
+  }
+
+  socket.on('room:votes', ({ votes, voteHistory, winners, votingLocked }) => {
+    state.votes = votes || {};
+    if (Array.isArray(voteHistory)) state.voteHistory = voteHistory;
+    if (winners && typeof winners === 'object') state.winners = winners;
+    if (typeof votingLocked === 'boolean') state.votingLocked = votingLocked;
+    scheduleRenderAwards();
+  });
+
+  socket.on('room:presence', ({ users, participants }) => {
+    state.users = users;
+    state.participants = participants || [];
+    renderPresence();
+    state.participants.forEach((p) => {
+      const entry = remoteCursors.get(p.id);
+      if (entry) entry.labelEl.textContent = p.name;
+    });
+  });
+
+  // Live Remote Cursors (batched + capped to 30 DOM nodes for 1000+ users)
+  const MAX_CLIENT_CURSORS = 30;
+  function upsertRemoteCursor({ id, name, color, x, y }) {
+    if (!id || id === selfUser.id) return;
+
+    let entry = remoteCursors.get(id);
+    if (!entry) {
+      if (remoteCursors.size >= MAX_CLIENT_CURSORS) {
+        const oldestId = remoteCursors.keys().next().value;
+        removeRemoteCursor(oldestId);
+      }
+      const el = document.createElement('div');
+      el.className = 'remote-cursor';
+      el.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 3L19 10.5L11.8 12.6L9.2 19.8L4 3Z" fill="${color}" stroke="#050507" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+        <span class="remote-cursor-label"></span>
+      `;
+      const labelEl = el.querySelector('.remote-cursor-label');
+      labelEl.textContent = name;
+      labelEl.style.background = color;
+      cursorLayer.appendChild(el);
+      entry = { el, labelEl, hideTimer: null };
+      remoteCursors.set(id, entry);
+    }
+
+    entry.labelEl.textContent = name;
+    entry.el.style.opacity = '1';
+    entry.el.style.transform = `translate3d(${x * appRoot.clientWidth}px, ${y * appRoot.clientHeight}px, 0)`;
+
+    if (entry.hideTimer) clearTimeout(entry.hideTimer);
+    entry.hideTimer = setTimeout(() => {
+      entry.el.style.opacity = '0.3';
+    }, 8000);
+  }
+
+  function removeRemoteCursor(id) {
+    const entry = remoteCursors.get(id);
+    if (!entry) return;
+    if (entry.hideTimer) clearTimeout(entry.hideTimer);
+    entry.el.remove();
+    remoteCursors.delete(id);
+  }
+
+  function clearAllRemoteCursors() {
+    for (const id of [...remoteCursors.keys()]) removeRemoteCursor(id);
+  }
+
+  socket.on('cursor:update', upsertRemoteCursor);
+  socket.on('cursors:batch', ({ cursors } = {}) => {
+    if (!Array.isArray(cursors)) return;
+    for (const c of cursors) upsertRemoteCursor(c);
+  });
+  socket.on('cursor:remove', ({ id }) => removeRemoteCursor(id));
+
+  let lastCursorEmit = 0;
+  function sendCursorCoords(clientX, clientY) {
+    const now = performance.now();
+    if (now - lastCursorEmit < 65) return;
+    lastCursorEmit = now;
+
+    const rect = appRoot.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const x = (clientX - rect.left) / rect.width;
+    const y = (clientY - rect.top) / rect.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+
+    socket.emit('cursor:move', { x, y });
+  }
+
+  window.addEventListener('pointermove', (e) => sendCursorCoords(e.clientX, e.clientY), { passive: true });
+  window.addEventListener('dragover', (e) => {
+    if (e.clientX || e.clientY) sendCursorCoords(e.clientX, e.clientY);
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => socket.emit('cursor:leave'));
+
+  // Intuitive "Cambiar nombre" modal
+  function openNameModal() {
+    playerNameInput.value = selfUser.name || getSavedName();
+    nameModal.classList.remove('hidden');
+    setTimeout(() => {
+      playerNameInput.focus();
+      playerNameInput.select();
+    }, 30);
+  }
+
+  function closeNameModal() {
+    nameModal.classList.add('hidden');
+  }
+
+  changeNameBtn.addEventListener('click', openNameModal);
+  cancelNameBtn.addEventListener('click', closeNameModal);
+  nameModal.addEventListener('click', (e) => {
+    if (e.target === nameModal) closeNameModal();
+  });
+
+  nameModalForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = playerNameInput.value.trim().slice(0, 24);
+    saveName(val);
+    socket.emit('user:name', { name: val });
+    closeNameModal();
+    showToast(val ? `Nombre actualizado: ${val}` : 'Nombre restablecido');
+  });
+
+  toggleLockBtn.addEventListener('click', () => {
+    socket.emit('awards:toggleLock');
+  });
+
+  // Editable Design / Theme Modal
+  let editingPreset = 'tga';
+
+  function syncThemeModalFields(t) {
+    editingPreset = t.preset === 'gta6' ? 'gta6' : 'tga';
+    presetCards.forEach((btn) => btn.classList.toggle('active', btn.dataset.preset === editingPreset));
+    themeEyebrowInput.value = t.eyebrow || THEME_PRESETS[editingPreset].eyebrow;
+    themeBgInput.value = t.bg || THEME_PRESETS[editingPreset].bg;
+    themeAccentInput.value = t.accent || THEME_PRESETS[editingPreset].accent;
+    themeAccent2Input.value = t.accent2 || THEME_PRESETS[editingPreset].accent2;
+  }
+
+  function readThemeModalFields() {
+    return {
+      preset: editingPreset,
+      eyebrow: themeEyebrowInput.value.trim() || THEME_PRESETS[editingPreset].eyebrow,
+      bg: themeBgInput.value,
+      accent: themeAccentInput.value,
+      accent2: themeAccent2Input.value
+    };
+  }
+
+  openThemeBtn.addEventListener('click', () => {
+    syncThemeModalFields(state.theme || THEME_PRESETS.tga);
+    themeModal.classList.remove('hidden');
+  });
+
+  function closeThemeModal(revert = true) {
+    themeModal.classList.add('hidden');
+    if (revert) applyTheme(state.theme || THEME_PRESETS.tga);
+  }
+
+  cancelThemeBtn.addEventListener('click', () => closeThemeModal(true));
+  themeModal.addEventListener('click', (e) => {
+    if (e.target === themeModal) closeThemeModal(true);
+  });
+
+  presetCards.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = THEME_PRESETS[btn.dataset.preset] || THEME_PRESETS.tga;
+      syncThemeModalFields(preset);
+      applyTheme(preset); // instant live preview
+    });
+  });
+
+  [themeEyebrowInput, themeBgInput, themeAccentInput, themeAccent2Input].forEach((input) => {
+    input.addEventListener('input', () => applyTheme(readThemeModalFields()));
+  });
+
+  themeModalForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nextTheme = readThemeModalFields();
+    state.theme = nextTheme;
+    applyTheme(nextTheme);
+    socket.emit('board:theme', { theme: nextTheme });
+    closeThemeModal(false);
+    showToast(`Diseño actualizado: ${nextTheme.eyebrow}`);
+  });
+
+  // --- Personal GTA VI Radio (YouTube ryTcdiKr-Zk in loop) ---
+  const GTA_YT_VIDEO_ID = 'ryTcdiKr-Zk';
+
+  function updateRadioVisuals() {
+    radioPlayBtn.textContent = radioPlaying ? '⏸' : '▶';
+    radioEq.classList.toggle('playing', radioPlaying);
+    if (radioStatusText) {
+      radioStatusText.textContent = radioPlaying ? 'Sonando en bucle' : 'En bucle · Personal';
+    }
+  }
+
+  function initYouTubePlayer() {
+    if (ytPlayer || typeof window.YT === 'undefined' || !window.YT.Player) return;
+    ytPlayer = new window.YT.Player('ytRadioPlayer', {
+      height: '1',
+      width: '1',
+      videoId: GTA_YT_VIDEO_ID,
+      playerVars: {
+        autoplay: 0,
+        controls: 0,
+        disablekb: 1,
+        loop: 1,
+        playlist: GTA_YT_VIDEO_ID,
+        modestbranding: 1,
+        playsinline: 1
+      },
+      events: {
+        onReady: (e) => {
+          ytReady = true;
+          e.target.setVolume(Number(radioVolume.value || 45));
+          if (ytWantPlay) {
+            e.target.playVideo();
+          }
+        },
+        onStateChange: (e) => {
+          if (e.data === window.YT.PlayerState.PLAYING) {
+            radioPlaying = true;
+            updateRadioVisuals();
+          } else if (e.data === window.YT.PlayerState.PAUSED) {
+            radioPlaying = false;
+            updateRadioVisuals();
+          } else if (e.data === window.YT.PlayerState.ENDED) {
+            e.target.playVideo();
+          }
+        }
+      }
+    });
+  }
+
+  window.onYouTubeIframeAPIReady = initYouTubePlayer;
+  if (typeof window.YT !== 'undefined' && window.YT.Player) {
+    initYouTubePlayer();
+  }
+
+  function playPersonalRadio() {
+    ytWantPlay = true;
+    if (!ytPlayer) initYouTubePlayer();
+    if (ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+      ytPlayer.setVolume(Number(radioVolume.value || 45));
+      ytPlayer.playVideo();
+    } else {
+      radioStatusText.textContent = 'Cargando...';
+    }
+  }
+
+  function pausePersonalRadio() {
+    ytWantPlay = false;
+    radioPlaying = false;
+    if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+      ytPlayer.pauseVideo();
+    }
+    updateRadioVisuals();
+  }
+
+  radioPlayBtn.addEventListener('click', () => {
+    if (radioPlaying || ytWantPlay) pausePersonalRadio();
+    else playPersonalRadio();
+  });
+
+  radioVolume.addEventListener('input', () => {
+    const vol = Number(radioVolume.value || 45);
+    if (ytReady && ytPlayer && typeof ytPlayer.setVolume === 'function') {
+      ytPlayer.setVolume(vol);
+    }
+  });
+
+  // Bingo logic
+  function getBingoInfo() {
+    const n = state.size;
+    const lines = [];
+    for (let r = 0; r < n; r++) {
+      const row = [];
+      for (let c = 0; c < n; c++) row.push(r * n + c);
+      lines.push(row);
+    }
+    for (let c = 0; c < n; c++) {
+      const col = [];
+      for (let r = 0; r < n; r++) col.push(r * n + c);
+      lines.push(col);
+    }
+    const d1 = [];
+    const d2 = [];
+    for (let i = 0; i < n; i++) {
+      d1.push(i * n + i);
+      d2.push(i * n + (n - 1 - i));
+    }
+    lines.push(d1, d2);
+
+    const winningCells = new Set();
+    let completedLines = 0;
+    for (const line of lines) {
+      if (line.every((idx) => state.board[idx] && state.board[idx].marked)) {
+        completedLines++;
+        line.forEach((idx) => winningCells.add(idx));
+      }
+    }
+    return { completedLines, winningCells };
+  }
+
+  function renderPresence() {
+    userCountEl.textContent = String(state.users || 1);
+    const participants = state.participants || [];
+    avatarDotsEl.innerHTML = '';
+    participants.slice(0, 6).forEach((p) => {
+      const dot = document.createElement('span');
+      dot.className = 'avatar-dot';
+      dot.style.background = p.color;
+      dot.title = p.name;
+      avatarDotsEl.appendChild(dot);
+    });
+    if (participants.length > 0) {
+      statusPill.title = `En línea: ${participants.map((p) => p.name).join(', ')}`;
+    }
+  }
+
+  function render() {
+    if (document.activeElement !== boardTitleInput) {
+      boardTitleInput.value = state.title || 'BINGO';
+    }
+    const eyebrowText = (state.theme && state.theme.eyebrow) || 'THE GAME AWARDS · 2026';
+    document.title = `${state.title || 'BINGO'} · ${eyebrowText}`;
+    renderPresence();
+
+    segBtns.forEach((btn) => btn.classList.toggle('active', Number(btn.dataset.size) === state.size));
+
+    renderRumoredList();
+    renderPool();
+    renderBoard();
+    renderAwards();
+  }
+
+  function startInlineEdit(containerEl, card) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'inline-edit';
+    input.value = card.text;
+    input.maxLength = 120;
+
+    let committed = false;
+    const commit = () => {
+      if (committed) return;
+      committed = true;
+      const val = input.value.trim();
+      if (val && val !== card.text) socket.emit('card:update', { cardId: card.id, text: val });
+      else render();
+    };
+
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') commit();
+      if (e.key === 'Escape') {
+        committed = true;
+        render();
+      }
+    });
+    input.addEventListener('blur', commit);
+    input.addEventListener('click', (e) => e.stopPropagation());
+
+    containerEl.innerHTML = '';
+    containerEl.appendChild(input);
+    input.focus();
+    input.select();
+  }
+
+  // Visual 2-col Poster Grid for Rumored Games
+  function renderRumoredList() {
+    rumoredListEl.innerHTML = '';
+
+    if (rumoredLoading) {
+      rumoredListEl.innerHTML = '<div class="pool-empty">Cargando rumoreados...</div>';
+      return;
+    }
+
+    if (rumoredGames.length === 0) {
+      rumoredListEl.innerHTML = '<div class="pool-empty">Usa el buscador arriba.</div>';
+      return;
+    }
+
+    const { slugs, titles } = getExistingSlugsAndTitles();
+
+    rumoredGames.forEach((game) => {
+      const alreadyAdded = (game.slug && slugs.has(game.slug)) || titles.has(game.title.toLowerCase());
+      const isSelected = selectedPayload && selectedPayload.kind === 'game' && selectedPayload.game.slug === game.slug;
+
+      const tile = document.createElement('div');
+      tile.className = 'poster-tile';
+      if (isSelected) tile.classList.add('selected');
+      tile.draggable = true;
+      tile.title = `${game.title} (${game.releaseDate || 'TBA'})`;
+
+      if (game.image) {
+        const img = document.createElement('img');
+        img.className = 'poster-img';
+        img.src = game.image;
+        img.alt = game.title;
+        img.loading = 'lazy';
+        tile.appendChild(img);
+      } else {
+        const fb = document.createElement('div');
+        fb.className = 'poster-fallback';
+        fb.textContent = game.title;
+        tile.appendChild(fb);
+      }
+
+      const scrim = document.createElement('div');
+      scrim.className = 'poster-scrim';
+      const titleEl = document.createElement('span');
+      titleEl.className = 'poster-title';
+      titleEl.textContent = game.title;
+      tile.append(scrim, titleEl);
+
+      if (alreadyAdded) {
+        const badge = document.createElement('span');
+        badge.className = 'poster-badge';
+        badge.textContent = '✓';
+        tile.appendChild(badge);
+      } else {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'poster-action';
+        addBtn.textContent = '+';
+        addBtn.title = 'Agregar a la lista';
+        addBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          addGameToRoom(game);
+          showToast(`Agregado: ${game.title}`);
+        });
+        tile.appendChild(addBtn);
+      }
+
+      tile.addEventListener('click', () => {
+        selectedPayload = isSelected ? null : { kind: 'game', game };
+        renderRumoredList();
+        renderBoard();
+      });
+
+      tile.addEventListener('dragstart', (e) => {
+        draggingPayload = { kind: 'game', game };
+        selectedPayload = null;
+        tile.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'copyMove';
+        e.dataTransfer.setData('application/json', JSON.stringify(draggingPayload));
+      });
+
+      tile.addEventListener('dragend', () => {
+        draggingPayload = null;
+        tile.classList.remove('dragging');
+        clearDragHighlights();
+      });
+
+      rumoredListEl.appendChild(tile);
+    });
+  }
+
+  // Visual 2-col Poster Grid for Pool
+  function renderPool() {
+    poolTabCountEl.textContent = String(state.pool.length);
+    poolListEl.innerHTML = '';
+
+    if (state.pool.length === 0) {
+      poolListEl.innerHTML = '<div class="pool-empty">Lista vacía. Arrastra desde Rumoreados o busca arriba.</div>';
+      return;
+    }
+
+    state.pool.forEach((card) => {
+      const isSelected = selectedPayload && selectedPayload.kind === 'card' && selectedPayload.cardId === card.id;
+
+      const tile = document.createElement('div');
+      tile.className = 'poster-tile';
+      if (isSelected) tile.classList.add('selected');
+      tile.draggable = true;
+      tile.title = card.text;
+
+      if (card.image) {
+        const img = document.createElement('img');
+        img.className = 'poster-img';
+        img.src = card.image;
+        img.alt = card.text;
+        img.loading = 'lazy';
+        tile.appendChild(img);
+      } else {
+        const fb = document.createElement('div');
+        fb.className = 'poster-fallback';
+        fb.textContent = card.text;
+        tile.appendChild(fb);
+      }
+
+      const scrim = document.createElement('div');
+      scrim.className = 'poster-scrim';
+      const titleEl = document.createElement('span');
+      titleEl.className = 'poster-title';
+      titleEl.textContent = card.text;
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'poster-action danger';
+      delBtn.textContent = '×';
+      delBtn.title = 'Eliminar';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        socket.emit('card:delete', { cardId: card.id });
+      });
+
+      tile.append(scrim, titleEl, delBtn);
+
+      tile.addEventListener('click', () => {
+        selectedPayload = isSelected ? null : { kind: 'card', cardId: card.id };
+        renderPool();
+        renderBoard();
+      });
+
+      tile.addEventListener('dragstart', (e) => {
+        draggingPayload = { kind: 'card', cardId: card.id };
+        selectedPayload = null;
+        tile.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('application/json', JSON.stringify(draggingPayload));
+      });
+
+      tile.addEventListener('dragend', () => {
+        draggingPayload = null;
+        tile.classList.remove('dragging');
+        clearDragHighlights();
+      });
+
+      poolListEl.appendChild(tile);
+    });
+  }
+
+  function applyPayloadToBoardCell(payload, targetIndex) {
+    if (!payload) return;
+    if (payload.kind === 'card' && payload.cardId) {
+      socket.emit('card:move', { cardId: payload.cardId, targetType: 'board', targetIndex });
+    } else if (payload.kind === 'game' && payload.game) {
+      addGameToRoom(payload.game, targetIndex);
+    }
+  }
+
+  function renderBoard() {
+    const total = state.size * state.size;
+    const filledCount = state.board.filter(Boolean).length;
+    boardProgressEl.textContent = `${filledCount} / ${total}`;
+
+    const { completedLines, winningCells } = getBingoInfo();
+    if (completedLines > 0) {
+      bingoBadgeEl.classList.remove('hidden');
+      bingoBadgeEl.textContent = completedLines === 1 ? '¡BINGO! · 1 LÍNEA' : `¡BINGO! · ${completedLines} LÍNEAS`;
+    } else {
+      bingoBadgeEl.classList.add('hidden');
+    }
+
+    boardGridEl.dataset.size = String(state.size);
+    boardGridEl.innerHTML = '';
+
+    for (let i = 0; i < total; i++) {
+      const cellData = state.board[i];
+      const cell = document.createElement('div');
+      cell.className = 'board-cell';
+      cell.dataset.index = String(i);
+
+      if (cellData) {
+        cell.classList.add('filled');
+        cell.draggable = true;
+        if (cellData.image) cell.classList.add('has-image');
+        if (cellData.marked) cell.classList.add('marked');
+        if (winningCells.has(i)) cell.classList.add('bingo-line');
+
+        if (cellData.image) {
+          const cover = document.createElement('img');
+          cover.className = 'cell-cover';
+          cover.src = cellData.image;
+          cover.alt = cellData.text;
+          cover.draggable = false;
+          const scrim = document.createElement('div');
+          scrim.className = 'cell-scrim';
+          cell.append(cover, scrim);
+        }
+
+        const check = document.createElement('span');
+        check.className = 'cell-check';
+        check.textContent = '★';
+
+        const textEl = document.createElement('span');
+        textEl.className = 'cell-text';
+        textEl.textContent = cellData.text;
+        cell.title = cellData.text;
+
+        const returnBtn = document.createElement('button');
+        returnBtn.type = 'button';
+        returnBtn.className = 'cell-return';
+        returnBtn.title = 'Devolver';
+        returnBtn.textContent = '↩';
+        returnBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          socket.emit('card:move', { cardId: cellData.id, targetType: 'pool' });
+        });
+
+        cell.append(check, textEl, returnBtn);
+        attach3DTilt(cell, 11);
+
+        cell.addEventListener('click', () => {
+          if (selectedPayload) {
+            applyPayloadToBoardCell(selectedPayload, i);
+            selectedPayload = null;
+            return;
+          }
+          socket.emit('cell:toggle', { index: i });
+        });
+
+        cell.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          startInlineEdit(textEl, cellData);
+        });
+
+        cell.addEventListener('dragstart', (e) => {
+          draggingPayload = { kind: 'card', cardId: cellData.id };
+          selectedPayload = null;
+          cell.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('application/json', JSON.stringify(draggingPayload));
+        });
+
+        cell.addEventListener('dragend', () => {
+          draggingPayload = null;
+          cell.classList.remove('dragging');
+          clearDragHighlights();
+        });
+      } else {
+        cell.classList.add('empty');
+        if (selectedPayload) cell.classList.add('can-place');
+        const num = document.createElement('span');
+        num.className = 'cell-index';
+        num.textContent = String(i + 1);
+        cell.appendChild(num);
+
+        cell.addEventListener('click', () => {
+          if (selectedPayload) {
+            applyPayloadToBoardCell(selectedPayload, i);
+            selectedPayload = null;
+          }
+        });
+      }
+
+      cell.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        cell.classList.add('drag-over');
+      });
+      cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+      cell.addEventListener('drop', (e) => {
+        e.preventDefault();
+        cell.classList.remove('drag-over');
+        let payload = draggingPayload;
+        if (!payload) {
+          try {
+            payload = JSON.parse(e.dataTransfer.getData('application/json'));
+          } catch {
+            payload = null;
+          }
+        }
+        applyPayloadToBoardCell(payload, i);
+      });
+
+      boardGridEl.appendChild(cell);
+    }
+  }
+
+  // ==================== AWARDS 3D FLIP CARDS & REGISTRY ====================
+  function renderAwards() {
+    const votes = state.votes || {};
+    const winners = state.winners || {};
+    const locked = Boolean(state.votingLocked);
+    const totalCats = awardsCategories.length || 30;
+
+    toggleLockBtn.textContent = locked ? '🔒 Votaciones cerradas (Abrir)' : 'Cerrar votaciones';
+    toggleLockBtn.classList.toggle('locked', locked);
+
+    let myVoteCount = 0;
+    let totalGroupVotes = 0;
+    for (const cat of awardsCategories) {
+      const catVotes = votes[cat.id] || {};
+      totalGroupVotes += Object.keys(catVotes).length;
+      if (catVotes[localVoterId]) myVoteCount++;
+    }
+
+    navVotesBadge.textContent = `${myVoteCount}/${totalCats}`;
+    myVotesStat.textContent = `${myVoteCount} / ${totalCats}`;
+    myVotesBar.style.width = `${totalCats > 0 ? Math.round((myVoteCount / totalCats) * 100) : 0}%`;
+    registryCountBadge.textContent = String(totalGroupVotes);
+
+    if (activeView !== 'awards') return;
+
+    if (activeAwardsMode === 'registry') {
+      renderVoteRegistry();
+      return;
+    }
+
+    awardsListEl.innerHTML = '';
+
+    if (awardsLoading) {
+      awardsListEl.innerHTML = '<div class="pool-empty">Cargando nominados...</div>';
+      return;
+    }
+
+    const q = awardsSearchTerm.trim().toLowerCase();
+    const filtered = awardsCategories.filter((cat) => {
+      if (activeAwardGroup !== 'all' && cat.group !== activeAwardGroup) return false;
+      if (!q) return true;
+      if (cat.name.toLowerCase().includes(q)) return true;
+      return cat.nominees.some(
+        (n) => n.name.toLowerCase().includes(q) || (n.subtitle && n.subtitle.toLowerCase().includes(q))
+      );
+    });
+
+    if (filtered.length === 0) {
+      awardsListEl.innerHTML = '<div class="pool-empty">Sin coincidencias.</div>';
+      return;
+    }
+
+    filtered.forEach((cat) => {
+      const catVotes = votes[cat.id] || {};
+      const myVote = catVotes[localVoterId];
+      const allCatVotes = Object.values(catVotes);
+      const totalCatVotes = allCatVotes.length;
+
+      const votersByNominee = new Map();
+      allCatVotes.forEach((v) => {
+        if (!votersByNominee.has(v.nomineeId)) votersByNominee.set(v.nomineeId, []);
+        votersByNominee.get(v.nomineeId).push(v);
+      });
+
+      const section = document.createElement('article');
+      section.className = 'award-category';
+      if (myVote) section.classList.add('voted');
+
+      const head = document.createElement('div');
+      head.className = 'award-cat-head';
+
+      const title = document.createElement('h2');
+      title.className = 'award-cat-title';
+      title.textContent = cat.name;
+
+      const meta = document.createElement('span');
+      meta.className = 'award-cat-meta';
+      meta.textContent = totalCatVotes > 0 ? `${totalCatVotes} ${totalCatVotes === 1 ? 'voto' : 'votos'}` : '';
+
+      head.append(title, meta);
+
+      const grid = document.createElement('div');
+      grid.className = 'nominees-grid';
+
+      cat.nominees.forEach((nom) => {
+        const nomVoters = votersByNominee.get(nom.id) || [];
+        const voteCount = nomVoters.length;
+        const pct = totalCatVotes > 0 ? Math.round((voteCount / totalCatVotes) * 100) : 0;
+        const isMyVote = Boolean(myVote && myVote.nomineeId === nom.id);
+        const isWinner = winners[cat.id] === nom.id;
+
+        const scene = document.createElement('div');
+        scene.className = 'flip-scene';
+        if (isMyVote) scene.classList.add('my-vote');
+        if (isWinner) scene.classList.add('is-winner');
+        if (flippedCards.has(nom.id)) scene.classList.add('flipped');
+
+        const card = document.createElement('div');
+        card.className = 'flip-card';
+
+        // FRONT FACE — Pure Image-First Poster
+        const front = document.createElement('div');
+        front.className = 'flip-face flip-face-front';
+
+        if (nom.image) {
+          const img = document.createElement('img');
+          img.className = 'nominee-poster';
+          img.src = nom.image;
+          img.alt = nom.name;
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.onerror = () => {
+            const fb = document.createElement('div');
+            fb.className = 'nominee-poster-fallback';
+            fb.innerHTML = `<span class="nominee-monogram">${getInitials(nom.name)}</span>`;
+            img.replaceWith(fb);
+          };
+          front.appendChild(img);
+        } else {
+          const fb = document.createElement('div');
+          fb.className = 'nominee-poster-fallback';
+          fb.innerHTML = `<span class="nominee-monogram">${getInitials(nom.name)}</span>`;
+          front.appendChild(fb);
+        }
+
+        const scrim = document.createElement('div');
+        scrim.className = 'nominee-front-scrim';
+        front.appendChild(scrim);
+
+        if (isWinner) {
+          const ribbon = document.createElement('span');
+          ribbon.className = 'front-winner-ribbon';
+          ribbon.textContent = '🏆 GANADOR';
+          front.appendChild(ribbon);
+        } else {
+          if (isMyVote) {
+            const seal = document.createElement('span');
+            seal.className = 'front-star-seal';
+            seal.textContent = '★';
+            front.appendChild(seal);
+          }
+
+          if (voteCount > 0) {
+            const pctPill = document.createElement('span');
+            pctPill.className = 'front-pct-pill';
+            pctPill.textContent = `${pct}%`;
+            front.appendChild(pctPill);
+          }
+        }
+
+        const frontTitle = document.createElement('span');
+        frontTitle.className = 'front-title';
+        frontTitle.textContent = nom.name;
+        front.appendChild(frontTitle);
+
+        // BACK FACE — Details, Voters, Vote CTA & Winner Toggle
+        const back = document.createElement('div');
+        back.className = 'flip-face flip-face-back';
+
+        if (nom.image) {
+          const blurImg = document.createElement('img');
+          blurImg.className = 'back-bg-blur';
+          blurImg.src = nom.image;
+          blurImg.alt = '';
+          back.appendChild(blurImg);
+        }
+
+        const backContent = document.createElement('div');
+        backContent.className = 'back-content';
+
+        const backHeader = document.createElement('div');
+        backHeader.className = 'back-header';
+        const backTitle = document.createElement('span');
+        backTitle.className = 'back-title';
+        backTitle.textContent = nom.name;
+        const backSub = document.createElement('span');
+        backSub.className = 'back-sub';
+        backSub.textContent = nom.subtitle || cat.name;
+        backHeader.append(backTitle, backSub);
+
+        const meter = document.createElement('div');
+        meter.className = 'back-meter';
+        meter.innerHTML = `
+          <div class="back-meter-row">
+            <span>${voteCount} ${voteCount === 1 ? 'voto' : 'votos'}</span>
+            <strong>${pct}%</strong>
+          </div>
+          <div class="back-bar"><div class="back-bar-fill" style="width:${pct}%"></div></div>
+        `;
+
+        const votersWrap = document.createElement('div');
+        votersWrap.className = 'back-voters';
+        nomVoters.forEach((v) => {
+          const chip = document.createElement('span');
+          chip.className = 'voter-chip';
+          const dot = document.createElement('span');
+          dot.className = 'voter-chip-dot';
+          dot.style.background = v.color || '#f3d98b';
+          const label = document.createElement('span');
+          label.textContent = v.name;
+          chip.append(dot, label);
+          votersWrap.appendChild(chip);
+        });
+
+        backContent.append(backHeader, meter, votersWrap);
+
+        const backActions = document.createElement('div');
+        backActions.className = 'back-actions';
+
+        const voteBtn = document.createElement('button');
+        voteBtn.type = 'button';
+        voteBtn.className = 'vote-btn';
+        if (isMyVote) voteBtn.classList.add('voted');
+        if (locked) {
+          voteBtn.disabled = true;
+          voteBtn.textContent = isMyVote ? '★ Tu voto (Cerrado)' : 'Votaciones cerradas';
+        } else {
+          voteBtn.textContent = isMyVote ? '★ Tu voto · Quitar' : 'Votar';
+        }
+        voteBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (locked) return;
+          socket.emit('vote:cast', { categoryId: cat.id, nomineeId: nom.id });
+        });
+
+        const winnerBtn = document.createElement('button');
+        winnerBtn.type = 'button';
+        winnerBtn.className = 'winner-btn';
+        if (isWinner) winnerBtn.classList.add('active');
+        winnerBtn.textContent = isWinner ? '🏆 Ganador (Quitar)' : '🏆 Marcar ganador';
+        winnerBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          socket.emit('awards:setWinner', { categoryId: cat.id, nomineeId: nom.id });
+        });
+
+        backActions.append(voteBtn, winnerBtn);
+        back.append(backContent, backActions);
+
+        card.append(front, back);
+        scene.appendChild(card);
+
+        // Clean 3D card tilt + forward zoom
+        attach3DTilt(scene, 12);
+
+        // Click to flip card 180deg
+        scene.addEventListener('click', () => {
+          scene.classList.remove('tilting');
+          scene.style.setProperty('--rx', '0deg');
+          scene.style.setProperty('--ry', '0deg');
+          scene.style.setProperty('--tz', '0px');
+          scene.style.setProperty('--sc', '1');
+          if (flippedCards.has(nom.id)) {
+            flippedCards.delete(nom.id);
+            scene.classList.remove('flipped');
+          } else {
+            flippedCards.add(nom.id);
+            scene.classList.add('flipped');
+          }
+        });
+
+        grid.appendChild(scene);
+      });
+
+      section.append(head, grid);
+      awardsListEl.appendChild(section);
+    });
+  }
+
+  function formatVoteTime(ts) {
+    if (!ts) return '';
+    try {
+      return new Date(ts).toLocaleTimeString('es-ES', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    } catch {
+      return '';
+    }
+  }
+
+  function renderVoteRegistry() {
+    const votes = state.votes || {};
+    const winners = state.winners || {};
+    const history = Array.isArray(state.voteHistory) ? state.voteHistory : [];
+    const announcedCount = Object.keys(winners).length;
+
+    const ballotsByVoter = new Map();
+    for (const cat of awardsCategories) {
+      const catVotes = votes[cat.id] || {};
+      const winnerId = winners[cat.id] || null;
+      const winnerNom = winnerId ? cat.nominees.find((n) => n.id === winnerId) : null;
+
+      for (const [voterId, v] of Object.entries(catVotes)) {
+        const nom = cat.nominees.find((n) => n.id === v.nomineeId);
+        if (!nom) continue;
+        if (!ballotsByVoter.has(voterId)) {
+          ballotsByVoter.set(voterId, {
+            voterId,
+            name: v.name || 'Jugador',
+            color: v.color || '#f3d98b',
+            correct: 0,
+            wrong: 0,
+            picks: []
+          });
+        }
+        const entry = ballotsByVoter.get(voterId);
+        let status = 'pending';
+        if (winnerId) {
+          if (v.nomineeId === winnerId) {
+            status = 'correct';
+            entry.correct++;
+          } else {
+            status = 'wrong';
+            entry.wrong++;
+          }
+        }
+        entry.picks.push({
+          categoryName: cat.name,
+          nomineeName: nom.name,
+          status,
+          winnerName: winnerNom ? winnerNom.name : null
+        });
+      }
+    }
+
+    const ballots = [...ballotsByVoter.values()].sort((a, b) => {
+      if (announcedCount > 0 && b.correct !== a.correct) return b.correct - a.correct;
+      return b.picks.length - a.picks.length;
+    });
+
+    votersTotalCount.textContent = String(ballots.length);
+    ballotsListEl.innerHTML = '';
+
+    if (ballots.length === 0) {
+      ballotsListEl.innerHTML = '<div class="pool-empty">Aún no hay votos.</div>';
+    } else {
+      ballots.forEach((b) => {
+        const isOpen = expandedBallots.has(b.voterId);
+        const card = document.createElement('div');
+        card.className = 'ballot-card';
+
+        const head = document.createElement('button');
+        head.type = 'button';
+        head.className = 'ballot-head';
+        head.setAttribute('aria-expanded', String(isOpen));
+
+        const user = document.createElement('div');
+        user.className = 'ballot-user';
+        const dot = document.createElement('span');
+        dot.className = 'ballot-dot';
+        dot.style.background = b.color;
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = b.voterId === localVoterId ? `${b.name} (Tú)` : b.name;
+        user.append(dot, nameSpan);
+
+        const right = document.createElement('div');
+        right.className = 'ballot-right';
+
+        if (announcedCount > 0) {
+          const okPill = document.createElement('span');
+          okPill.className = 'score-pill score-ok';
+          okPill.textContent = `✓ ${b.correct}`;
+          const badPill = document.createElement('span');
+          badPill.className = 'score-pill score-bad';
+          badPill.textContent = `✗ ${b.wrong}`;
+          right.append(okPill, badPill);
+        }
+
+        const count = document.createElement('span');
+        count.className = 'meta-subtle';
+        count.textContent = `${b.picks.length} / ${awardsCategories.length || 30}`;
+
+        const chevron = document.createElement('span');
+        chevron.className = 'ballot-chevron';
+        chevron.textContent = isOpen ? '▴ Ocultar' : '▾ Ver votos';
+
+        right.append(count, chevron);
+        head.append(user, right);
+
+        head.addEventListener('click', () => {
+          if (expandedBallots.has(b.voterId)) expandedBallots.delete(b.voterId);
+          else expandedBallots.add(b.voterId);
+          renderVoteRegistry();
+        });
+
+        card.appendChild(head);
+
+        if (isOpen) {
+          const rows = document.createElement('div');
+          rows.className = 'ballot-rows';
+          b.picks.forEach((pick) => {
+            const row = document.createElement('div');
+            row.className = 'ballot-row';
+            if (pick.status === 'correct') row.classList.add('pick-correct');
+            if (pick.status === 'wrong') row.classList.add('pick-wrong');
+
+            const catEl = document.createElement('span');
+            catEl.className = 'ballot-cat';
+            catEl.textContent = pick.categoryName;
+
+            const pickEl = document.createElement('span');
+            pickEl.className = 'ballot-pick';
+            const prefix = pick.status === 'correct' ? '✓ ' : pick.status === 'wrong' ? '✗ ' : '';
+            pickEl.textContent = prefix + pick.nomineeName;
+            row.append(catEl, pickEl);
+
+            if (pick.status === 'wrong' && pick.winnerName) {
+              const winNote = document.createElement('span');
+              winNote.className = 'ballot-winner-note';
+              winNote.textContent = `🏆 ${pick.winnerName}`;
+              row.appendChild(winNote);
+            }
+
+            rows.appendChild(row);
+          });
+          card.appendChild(rows);
+        }
+
+        ballotsListEl.appendChild(card);
+      });
+    }
+
+    historyTotalCount.textContent = String(history.length);
+    voteHistoryListEl.innerHTML = '';
+
+    if (history.length === 0) {
+      voteHistoryListEl.innerHTML = '<div class="pool-empty">Sin actividad reciente.</div>';
+    } else {
+      history.forEach((entry) => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+
+        const dot = document.createElement('span');
+        dot.className = 'history-dot';
+        dot.style.background = entry.color || '#f3d98b';
+
+        const body = document.createElement('div');
+        body.className = 'history-body';
+
+        const text = document.createElement('div');
+        text.className = 'history-text';
+        const verb = entry.action === 'remove' ? 'quitó su voto de' : 'votó por';
+        const nameEl = document.createElement('strong');
+        nameEl.textContent = entry.name || 'Jugador';
+        const nomEl = document.createElement('strong');
+        nomEl.textContent = entry.nomineeName;
+        text.append(nameEl, ` ${verb} `, nomEl, ` · ${entry.categoryName}`);
+
+        const time = document.createElement('span');
+        time.className = 'history-time';
+        time.textContent = formatVoteTime(entry.timestamp);
+
+        body.append(text, time);
+        item.append(dot, body);
+        voteHistoryListEl.appendChild(item);
+      });
+    }
+  }
+
+  subnavBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeAwardsMode = btn.dataset.awardsMode;
+      subnavBtns.forEach((b) => {
+        const isMatch = b === btn;
+        b.classList.toggle('active', isMatch);
+        b.setAttribute('aria-selected', String(isMatch));
+      });
+      awardsCategoriesWrap.classList.toggle('hidden', activeAwardsMode !== 'categories');
+      awardsRegistryWrap.classList.toggle('hidden', activeAwardsMode !== 'registry');
+      renderAwards();
+    });
+  });
+
+  groupFilterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeAwardGroup = btn.dataset.group;
+      groupFilterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      renderAwards();
+    });
+  });
+
+  awardsFilterInput.addEventListener('input', () => {
+    awardsSearchTerm = awardsFilterInput.value;
+    renderAwards();
+  });
+
+  function clearDragHighlights() {
+    document.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+  }
+
+  poolDropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    poolDropZone.classList.add('drag-over');
+  });
+  poolDropZone.addEventListener('dragleave', (e) => {
+    if (!poolDropZone.contains(e.relatedTarget)) poolDropZone.classList.remove('drag-over');
+  });
+  poolDropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    poolDropZone.classList.remove('drag-over');
+    let payload = draggingPayload;
+    if (!payload) {
+      try {
+        payload = JSON.parse(e.dataTransfer.getData('application/json'));
+      } catch {
+        payload = null;
+      }
+    }
+    if (payload && payload.kind === 'card' && payload.cardId) {
+      socket.emit('card:move', { cardId: payload.cardId, targetType: 'pool' });
+    }
+  });
+
+  addCardForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = cardInput.value.trim();
+    if (!text && !pendingUploadedImageUrl) return;
+    socket.emit('card:add', {
+      text: text || 'Personalizado',
+      image: pendingUploadedImageUrl || null
+    });
+    cardInput.value = '';
+    clearPendingUpload();
+    closeSearchDropdown();
+    setActiveTab('pool');
+    cardInput.focus();
+  });
+
+  cardInput.addEventListener('paste', (e) => {
+    const pasted = (e.clipboardData || window.clipboardData).getData('text');
+    if (pasted && pasted.includes('\n')) {
+      e.preventDefault();
+      socket.emit('card:add', { text: pasted });
+      cardInput.value = '';
+      closeSearchDropdown();
+      setActiveTab('pool');
+      showToast('Varios cuadros agregados');
+    }
+  });
+
+  let titleTimer = null;
+  boardTitleInput.addEventListener('input', () => {
+    if (titleTimer) clearTimeout(titleTimer);
+    titleTimer = setTimeout(() => {
+      const title = boardTitleInput.value.trim();
+      if (title) socket.emit('board:title', { title });
+    }, 350);
+  });
+
+  segBtns.forEach((btn) => {
+    btn.addEventListener('click', () => socket.emit('board:size', { size: Number(btn.dataset.size) }));
+  });
+
+  autofillBtn.addEventListener('click', () => socket.emit('board:autofill'));
+  shuffleBtn.addEventListener('click', () => socket.emit('board:shuffle'));
+  clearMarksBtn.addEventListener('click', () => socket.emit('board:clearMarks'));
+  returnAllBtn.addEventListener('click', () => socket.emit('board:returnAll'));
+
+  copyLinkBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      showToast('Enlace copiado');
+    } catch {
+      showToast('Copia la URL del navegador');
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeSearchDropdown();
+      if (selectedPayload) {
+        selectedPayload = null;
+        renderRumoredList();
+        renderPool();
+        renderBoard();
+      }
+    }
+  });
+
+  setActiveView(activeView);
+  loadRumoredGames();
+  loadAwards().then(() => {
+    setTimeout(() => loadAwards(true), 4500);
+  });
+})();
