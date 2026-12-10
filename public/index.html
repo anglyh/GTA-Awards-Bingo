@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Bebas+Neue&family=Cinzel:wght@600;700&family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261210-sunset" />
+  <link rel="stylesheet" href="styles.css?v=20261210-brand" />
 </head>
 <body>
   <div class="gta-backdrop" aria-hidden="true"></div>
@@ -21,24 +21,28 @@
 
     <header class="topbar">
       <div class="brand-block">
-        <div class="eyebrow-row">
-          <span class="eyebrow" id="siteEyebrow">THE GAME AWARDS · 2026</span>
-          <span class="vice-script-tag" aria-hidden="true">Vice City · Leonida</span>
-        </div>
-        <div class="title-row">
-          <input
-            id="boardTitle"
-            class="title-input"
-            type="text"
-            value="BINGO"
-            maxlength="60"
-            aria-label="Título"
-          />
-          <span class="presence-inline" id="statusPill" title="Conectados">
-            <span class="status-dot" id="statusDot"></span>
-            <span id="userCount">1</span>
-            <span class="avatar-dots" id="avatarDots"></span>
-          </span>
+        <img class="brand-logo" src="/assets/gta6-logo.webp" alt="" aria-hidden="true" width="320" height="226" />
+        <div class="brand-text">
+          <div class="eyebrow-row">
+            <span class="eyebrow" id="siteEyebrow">THE GAME AWARDS · 2026</span>
+            <img class="brand-title-art" src="/assets/gta-awards-title.svg" alt="The GTA Awards" />
+            <span class="vice-script-tag" aria-hidden="true">Vice City · Leonida</span>
+          </div>
+          <div class="title-row">
+            <input
+              id="boardTitle"
+              class="title-input"
+              type="text"
+              value="BINGO"
+              maxlength="60"
+              aria-label="Título"
+            />
+            <span class="presence-inline" id="statusPill" title="Conectados">
+              <span class="status-dot" id="statusDot"></span>
+              <span id="userCount">1</span>
+              <span class="avatar-dots" id="avatarDots"></span>
+            </span>
+          </div>
         </div>
       </div>
 
@@ -54,11 +58,6 @@
         <button type="button" class="nav-btn" data-view="results">
           <span>Resultados</span>
           <span class="nav-lock" id="navResultsLock" aria-label="Bloqueado">🔒</span>
-        </button>
-        <button type="button" class="tga-countdown" id="tgaCountdown" title="The Game Awards 2026 · 10 dic, 7:30 PM ET">
-          <span class="tga-countdown-dot"></span>
-          <span class="tga-countdown-label" id="tgaCountdownLabel">TGA en</span>
-          <span class="tga-countdown-time" id="tgaCountdownTime">--:--:--</span>
         </button>
       </nav>
 
@@ -144,7 +143,7 @@
               </select>
             </label>
             <span class="meta-subtle" id="boardProgress">0 / 25</span>
-            <span class="board-lock-badge hidden" id="boardLockBadge" title="Se cerró 1 hora antes del show">🔒 Tablero cerrado</span>
+            <span class="board-lock-badge hidden" id="boardLockBadge" title="Se cerró 30 minutos antes del show">🔒 Tablero cerrado</span>
             <span class="bingo-badge hidden" id="bingoBadge">¡BINGO!</span>
           </div>
 
@@ -466,13 +465,28 @@
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button type="button" class="tga-countdown" id="tgaCountdown" title="The Game Awards 2026 · ir al Live">
+    <span class="tga-countdown-icon" aria-hidden="true"><span class="tga-countdown-dot"></span></span>
+    <span class="tga-countdown-copy">
+      <span class="tga-countdown-label" id="tgaCountdownLabel">The Game Awards empieza en</span>
+      <span class="tga-countdown-time" id="tgaCountdownTime">--:--:--</span>
+    </span>
+  </button>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <div class="toast-head">
+      <span class="toast-icon" id="toastIcon" aria-hidden="true"></span>
+      <strong class="toast-title" id="toastTitle"></strong>
+    </div>
+    <p class="toast-sub hidden" id="toastSub"></p>
+    <p class="toast-text" id="toastText"></p>
+  </div>
 
   <script src="https://www.youtube.com/iframe_api"></script>
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="stage3d.js?v=20261210-sunset"></script>
   <script src="lights.js?v=20261210-sunset"></script>
-  <script src="app.js?v=20261210-neon"></script>
+  <script src="app.js?v=20261210-toast"></script>
 </body>
 </html>

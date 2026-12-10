@@ -79,7 +79,7 @@ function parseEnvTime(name) {
 }
 
 const SHOW_START_MS = parseEnvTime('SHOW_START') ?? Date.UTC(2026, 11, 11, 0, 30, 0);
-const LOCK_AT_MS = parseEnvTime('VOTING_DEADLINE') ?? SHOW_START_MS - 60 * 60 * 1000;
+const LOCK_AT_MS = parseEnvTime('VOTING_DEADLINE') ?? SHOW_START_MS - 30 * 60 * 1000;
 const OFFICIAL_LIVE_VIDEO_ID = '2BzzL39yxYU';
 
 function isVotingFinal() {
@@ -1110,7 +1110,7 @@ io.on('connection', (socket) => {
       const user = currentUser();
       if (!user) return;
       if (!user.voterId) {
-        socket.emit('toast', { message: 'Inicia sesión con Discord para participar' });
+        socket.emit('toast', { title: 'Inicia sesión', tone: 'warn', message: 'Inicia sesión con Discord para participar' });
         return;
       }
       handler(payload || {}, user);
@@ -1120,7 +1120,7 @@ io.on('connection', (socket) => {
   function onAdmin(event, handler) {
     onMember(event, (payload, user) => {
       if (!user.isAdmin) {
-        socket.emit('toast', { message: 'Solo los admins pueden hacer eso' });
+        socket.emit('toast', { title: 'Solo admins', tone: 'warn', message: 'Solo los admins pueden hacer eso' });
         return;
       }
       handler(payload, user);
@@ -1217,7 +1217,7 @@ io.on('connection', (socket) => {
     if (typeof categoryId !== 'string' || typeof nomineeId !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
     if (room.votingLocked || isVotingFinal()) {
-      socket.emit('toast', { message: 'Las votaciones están cerradas' });
+      socket.emit('toast', { title: 'Votaciones cerradas', tone: 'warn', message: 'Las votaciones están cerradas' });
       return;
     }
 
@@ -1270,7 +1270,7 @@ io.on('connection', (socket) => {
     const room = getOrCreateRoom(currentRoomId);
     if (isVotingFinal()) {
       room.votingLocked = true;
-      socket.emit('toast', { message: 'Las votaciones se cerraron 1 hora antes del show y ya no se pueden abrir' });
+      socket.emit('toast', { title: 'Votaciones cerradas', tone: 'warn', message: 'Las votaciones se cerraron 30 minutos antes del show y ya no se pueden abrir' });
       broadcastVotes(currentRoomId);
       return;
     }
@@ -1317,7 +1317,7 @@ io.on('connection', (socket) => {
     if (published) {
       const missing = AWARDS_2026.length - countWinners(room);
       if (missing > 0) {
-        socket.emit('toast', { message: `Faltan ${missing} categorías por marcar ganador` });
+        socket.emit('toast', { title: 'Resultados', tone: 'warn', message: `Faltan ${missing} categorías por marcar ganador` });
         return;
       }
       room.resultsPublished = true;
@@ -1530,7 +1530,7 @@ io.on('connection', (socket) => {
     } else if (action === 'setVideo') {
       const nextId = extractYouTubeId(videoUrl);
       if (!nextId) {
-        socket.emit('toast', { message: 'Link de YouTube inválido' });
+        socket.emit('toast', { title: 'Live', tone: 'error', message: 'Link de YouTube inválido' });
         return;
       }
       room.live.videoId = nextId;
@@ -1552,13 +1552,13 @@ io.on('connection', (socket) => {
     const cleanGenre = typeof genre === 'string' ? genre.trim().slice(0, 32) : 'Custom';
     const safeUrl = sanitizeStreamUrl(url);
     if (!cleanName || !safeUrl) {
-      socket.emit('toast', { message: 'Usa un nombre y una URL HTTPS válida de stream' });
+      socket.emit('toast', { title: 'Radio', tone: 'error', message: 'Usa un nombre y una URL HTTPS válida de stream' });
       return;
     }
 
     const room = getOrCreateRoom(currentRoomId);
     if (room.radio.stations.length >= 40) {
-      socket.emit('toast', { message: 'Máximo 40 estaciones en la radio' });
+      socket.emit('toast', { title: 'Radio', tone: 'warn', message: 'Máximo 40 estaciones en la radio' });
       return;
     }
 
@@ -1699,7 +1699,7 @@ io.on('connection', (socket) => {
 
   function boardLockedFor(user, { adminAllowed = false } = {}) {
     if (!isBoardLocked() || (adminAllowed && user && user.isAdmin)) return false;
-    socket.emit('toast', { message: 'El tablero se cerró 1 hora antes del show' });
+    socket.emit('toast', { title: 'Tablero cerrado', tone: 'warn', message: 'El tablero se cerró 30 minutos antes del show' });
     return true;
   }
 

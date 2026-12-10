@@ -282,7 +282,7 @@
 
   function emitAction(event, payload) {
     if (!isMember()) {
-      showToast(LOGIN_REQUIRED_MSG);
+      showToast(LOGIN_REQUIRED_MSG, { title: 'Inicia sesión', tone: 'warn' });
       return false;
     }
     socket.emit(event, payload);
@@ -338,7 +338,7 @@
   });
 
   if (params.get('login') === 'error') {
-    setTimeout(() => showToast('No se pudo iniciar sesión con Discord'), 300);
+    setTimeout(() => showToast('No se pudo iniciar sesión con Discord. Intenta de nuevo.', { title: 'Error de inicio de sesión', tone: 'error' }), 300);
     params.delete('login');
     const qs = params.toString();
     window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
@@ -346,11 +346,34 @@
 
   renderAuthUI();
 
-  function showToast(msg) {
-    toastEl.textContent = msg;
+  const toastIcon = document.getElementById('toastIcon');
+  const toastTitle = document.getElementById('toastTitle');
+  const toastSub = document.getElementById('toastSub');
+  const toastText = document.getElementById('toastText');
+  const TOAST_GLYPHS = { info: 'i', success: '✓', warn: '!', error: '✕' };
+
+  function showToast(message, { title = 'Aviso', tone = 'info', sub = '' } = {}) {
+    const safeTone = TOAST_GLYPHS[tone] ? tone : 'info';
+    toastEl.dataset.tone = safeTone;
+    toastIcon.replaceChildren();
+    if (selfUser.avatarUrl) {
+      const img = document.createElement('img');
+      img.src = selfUser.avatarUrl;
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      toastIcon.appendChild(img);
+    } else {
+      toastIcon.textContent = TOAST_GLYPHS[safeTone];
+    }
+    toastTitle.textContent = title;
+    toastSub.textContent = sub;
+    toastSub.classList.toggle('hidden', !sub);
+    toastText.textContent = message || '';
+    toastEl.classList.remove('show');
+    void toastEl.offsetWidth;
     toastEl.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), sub ? 4200 : 3400);
   }
 
   // Clean 3D Card Tilt + Lift/Zoom toward user (no glare/foil)
@@ -448,7 +471,7 @@
     const file = customImageInput.files && customImageInput.files[0];
     if (!file) return;
     try {
-      showToast('Subiendo imagen...');
+      showToast('Subiendo imagen...', { title: 'Imagen' });
       const dataUrl = await compressImageToDataUrl(file);
       const resp = await fetch('/api/upload', {
         method: 'POST',
@@ -461,11 +484,11 @@
       uploadPreviewImg.src = data.url;
       uploadPreview.classList.remove('hidden');
       uploadImageBtn.classList.add('has-file');
-      showToast('Imagen lista · Escribe un título y pulsa +');
+      showToast('Escribe un título y pulsa + para agregarla.', { title: 'Imagen lista', tone: 'success' });
       cardInput.focus();
     } catch (err) {
       clearPendingUpload();
-      showToast(err.message || 'No se pudo subir la imagen');
+      showToast(err.message || 'No se pudo subir la imagen', { title: 'Imagen', tone: 'error' });
     }
   });
 
@@ -521,11 +544,11 @@
     const diff = (state.showStart || DEFAULT_TGA_START_MS) - Date.now();
     if (diff > 0) {
       tgaCountdown.classList.remove('is-live');
-      tgaCountdownLabel.textContent = 'TGA en';
+      tgaCountdownLabel.textContent = 'The Game Awards empieza en';
       tgaCountdownTime.textContent = formatCountdown(diff);
     } else if (-diff < TGA_LIVE_WINDOW_MS) {
       tgaCountdown.classList.add('is-live');
-      tgaCountdownLabel.textContent = 'TGA';
+      tgaCountdownLabel.textContent = 'The Game Awards';
       tgaCountdownTime.textContent = 'EN VIVO';
     } else {
       tgaCountdown.classList.add('hidden');
@@ -675,7 +698,7 @@
           cardInput.value = '';
           closeSearchDropdown();
           setActiveTab('pool');
-          showToast(`Agregado: ${game.title}`);
+          showToast('Ya está en la lista para todos.', { title: 'Tarjeta agregada', tone: 'success', sub: game.title });
         });
 
         searchDropdown.appendChild(btn);
@@ -731,8 +754,8 @@
     applyTheme(effectiveTheme());
   });
 
-  socket.on('toast', ({ message } = {}) => {
-    if (message) showToast(message);
+  socket.on('toast', ({ message, title, tone } = {}) => {
+    if (message) showToast(message, { title: title || 'Aviso', tone: tone || 'info' });
   });
 
   socket.on('room:state', (nextState) => {
@@ -1016,7 +1039,7 @@
     }
     applyTheme(nextTheme);
     closeThemeModal(false);
-    showToast(isMember() ? 'Tu diseño quedó guardado' : 'Diseño aplicado (entra con Discord para guardarlo)');
+    showToast(isMember() ? 'Solo tú lo ves y queda guardado en tu cuenta.' : 'Entra con Discord para guardarlo en tu cuenta.', { title: 'Diseño aplicado', tone: 'success' });
   });
 
   // --- Personal GTA VI Radio (YouTube ryTcdiKr-Zk in loop) ---
@@ -1257,7 +1280,7 @@
     if (!url) return;
     emitAction('live:control', { action: 'setVideo', videoUrl: url });
     liveUrlInput.value = '';
-    showToast('Stream actualizado para todos');
+    showToast('Todos ven el nuevo stream.', { title: 'Live actualizado', tone: 'success' });
   });
 
   // Live stream sync (everyone aligned to the most-delayed healthy viewer)
@@ -1325,7 +1348,7 @@
       streamCooldown = STREAM_BASE_COOLDOWN;
       seekStreamToTarget();
     }
-    showToast('Sincronizado con el Live');
+    showToast('Estás viendo el mismo momento que los demás.', { title: 'Live sincronizado', tone: 'success' });
   });
 
   // Personal volume, mute & fullscreen (never synced)
@@ -1710,7 +1733,7 @@
         addBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           addGameToRoom(game);
-          showToast(`Agregado: ${game.title}`);
+          showToast('Ya está en la lista para todos.', { title: 'Tarjeta agregada', tone: 'success', sub: game.title });
         });
         tile.appendChild(addBtn);
       }
@@ -1817,7 +1840,7 @@
 
   function boardEditBlocked() {
     if (!state.boardLocked) return false;
-    showToast('El tablero se cerró 1 hora antes del show');
+    showToast('El tablero se cerró 30 minutos antes del show.', { title: 'Tablero cerrado', tone: 'warn' });
     return true;
   }
 
@@ -2229,8 +2252,8 @@
         : 'Cerrar votaciones';
     toggleLockBtn.disabled = final;
     toggleLockBtn.title = final
-      ? 'Se cerraron automáticamente 1 hora antes del show'
-      : 'Se cierran automáticamente 1 hora antes del show (6:30 PM ET)';
+      ? 'Se cerraron automáticamente 30 minutos antes del show'
+      : 'Se cierran automáticamente 30 minutos antes del show (7:00 PM ET)';
     toggleLockBtn.classList.toggle('locked', locked);
 
     let myVoteCount = 0;
@@ -2764,7 +2787,7 @@
       cardInput.value = '';
       closeSearchDropdown();
       setActiveTab('pool');
-      showToast('Varios cuadros agregados');
+      showToast('Ya están en la lista para todos.', { title: 'Tarjetas agregadas', tone: 'success' });
     }
   });
 
@@ -2791,9 +2814,9 @@
   copyLinkBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      showToast('Enlace copiado');
+      showToast('Pégalo para invitar a tus amigos.', { title: 'Enlace copiado', tone: 'success' });
     } catch {
-      showToast('Copia la URL del navegador');
+      showToast('Copia la URL desde la barra del navegador.', { title: 'Compartir' });
     }
   });
 

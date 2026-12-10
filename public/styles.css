@@ -158,8 +158,19 @@ body {
 
 .brand-block {
   display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-text {
+  display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.brand-logo,
+.brand-title-art {
+  display: none;
 }
 
 .eyebrow {
@@ -2529,24 +2540,92 @@ body {
   position: fixed;
   bottom: 78px;
   left: 50%;
-  transform: translateX(-50%) translateY(14px);
-  background: rgba(10, 10, 14, 0.92);
+  z-index: 120;
+  width: min(440px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px 14px;
+  background: rgba(10, 10, 14, 0.94);
   backdrop-filter: blur(12px);
   border: 1px solid var(--hairline-gold);
-  color: var(--gold-bright);
-  font-size: 0.78rem;
-  font-weight: 500;
-  padding: 8px 16px;
-  border-radius: 999px;
+  border-left: 3px solid var(--gold);
+  border-radius: 12px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+  color: var(--text);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s, transform 0.2s;
-  z-index: 120;
+  transform: translateX(-50%) translateY(14px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
 }
 
 .toast.show {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+
+.toast-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toast-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+}
+
+.toast-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.toast-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.toast-sub {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.toast-sub::before {
+  content: '+♥ ';
+  color: var(--gold);
+}
+
+.toast-sub.hidden {
+  display: none;
+}
+
+.toast-text {
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.toast[data-tone="error"] {
+  border-left-color: #ff4d6d;
+}
+
+.toast[data-tone="error"] .toast-icon {
+  border-color: #ff4d6d;
 }
 
 /* Responsive */
@@ -2671,67 +2750,6 @@ body.is-readonly .title-input {
   pointer-events: none;
 }
 
-.tga-countdown {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: inherit;
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  background: transparent;
-  border: 1px solid var(--hairline-gold);
-  border-radius: 999px;
-  padding: 4px 12px;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-}
-
-.tga-countdown:hover {
-  border-color: var(--gold-bright);
-  background: rgba(212, 175, 55, 0.08);
-}
-
-.tga-countdown.hidden {
-  display: none;
-}
-
-.tga-countdown-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--gold);
-}
-
-.tga-countdown-label {
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.tga-countdown-time {
-  font-weight: 600;
-  color: var(--gold-bright);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-}
-
-.tga-countdown.is-live {
-  border-color: rgba(239, 68, 68, 0.6);
-}
-
-.tga-countdown.is-live .tga-countdown-dot {
-  background: #ef4444;
-  box-shadow: 0 0 8px #ef4444;
-  animation: tga-live-pulse 1.4s ease-in-out infinite;
-}
-
-.tga-countdown.is-live .tga-countdown-time {
-  color: #f87171;
-}
-
-@keyframes tga-live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
 
 .size-select-wrap {
   display: inline-flex;
@@ -3277,7 +3295,6 @@ body.board-locked:not(.is-admin) #clearMarksBtn {
 }
 
 :root[data-theme="gta6"] .presence-inline,
-:root[data-theme="gta6"] .tga-countdown,
 :root[data-theme="gta6"] .front-pct-pill,
 :root[data-theme="gta6"] .live-pill {
   border: none;
@@ -3334,39 +3351,6 @@ body.board-locked:not(.is-admin) #clearMarksBtn {
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--hud-soft);
-}
-
-:root[data-theme="gta6"] .tga-countdown-label {
-  color: var(--hud-soft);
-  font-size: 0.85rem;
-}
-
-:root[data-theme="gta6"] .tga-countdown-time {
-  font-size: 1.1rem;
-  letter-spacing: 0.08em;
-  color: var(--hud-white);
-}
-
-:root[data-theme="gta6"] .tga-countdown-dot {
-  background: var(--hud-pink);
-}
-
-:root[data-theme="gta6"] .tga-countdown:hover {
-  background: #363140;
-}
-
-:root[data-theme="gta6"] .tga-countdown.is-live {
-  background: var(--hud-pink);
-}
-
-:root[data-theme="gta6"] .tga-countdown.is-live .tga-countdown-label,
-:root[data-theme="gta6"] .tga-countdown.is-live .tga-countdown-time {
-  color: var(--hud-black);
-}
-
-:root[data-theme="gta6"] .tga-countdown.is-live .tga-countdown-dot {
-  background: var(--hud-black);
-  box-shadow: none;
 }
 
 :root[data-theme="gta6"] .self-name-label {
@@ -4805,4 +4789,312 @@ body:not(.is-admin) #clearMarksBtn {
 .preset-swatch-neon {
   background: linear-gradient(135deg, #FF2A85 0%, #FF7A3D 52%, #00E5D4 100%);
   border: 1px solid rgba(255, 42, 133, 0.65);
+}
+
+/* GTA VI notifications: in-game help/objective popup */
+:root[data-theme="gta6"] .toast {
+  top: 108px;
+  bottom: auto;
+  left: 24px;
+  width: min(640px, calc(100vw - 32px));
+  gap: 8px;
+  padding: 14px 22px 16px 18px;
+  background: linear-gradient(180deg, rgba(14, 19, 44, 0.93) 0%, rgba(10, 14, 34, 0.9) 100%);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 3px solid var(--hud-pink);
+  border-radius: 0;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  color: var(--hud-white);
+  font-family: var(--font-hud-body);
+  transform-origin: left center;
+  transform: perspective(700px) rotateY(16deg) translateX(-24px);
+}
+
+:root[data-theme="gta6"] .toast.show {
+  transform: perspective(700px) rotateY(16deg);
+}
+
+:root[data-theme="gta6"] .toast-head {
+  gap: 14px;
+}
+
+:root[data-theme="gta6"] .toast-icon {
+  width: 46px;
+  height: 46px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--hud-pink);
+  background: rgba(254, 116, 167, 0.08);
+  border: 2px solid var(--hud-pink);
+  border-radius: 0;
+}
+
+:root[data-theme="gta6"] .toast-title {
+  font-family: var(--font-hud-body);
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--hud-white);
+}
+
+:root[data-theme="gta6"] .toast-sub {
+  font-family: var(--font-hud-body);
+  font-size: 1.3rem;
+  font-weight: 500;
+  color: #d9dbe8;
+}
+
+:root[data-theme="gta6"] .toast-sub::before {
+  color: var(--hud-pink);
+  font-weight: 800;
+}
+
+:root[data-theme="gta6"] .toast-text {
+  font-family: var(--font-hud-body);
+  font-size: 0.98rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--hud-white);
+}
+
+:root[data-theme="gta6"] .toast[data-tone="error"] {
+  border-left-color: #ff4d6d;
+}
+
+:root[data-theme="gta6"] .toast[data-tone="error"] .toast-icon {
+  color: #ff4d6d;
+  border-color: #ff4d6d;
+  background: rgba(255, 77, 109, 0.1);
+}
+
+:root[data-theme="gta6"] .readonly-banner {
+  background: linear-gradient(180deg, rgba(14, 19, 44, 0.9), rgba(10, 14, 34, 0.86));
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 3px solid var(--hud-pink);
+  font-family: var(--font-hud-body);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--hud-white);
+}
+
+@media (max-width: 720px) {
+  :root[data-theme="gta6"] .toast {
+    top: auto;
+    bottom: 76px;
+    left: 16px;
+  }
+}
+
+/* ==================== FLOATING TGA COUNTDOWN (notification style) ==================== */
+.tga-countdown {
+  position: fixed;
+  left: 22px;
+  bottom: 74px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 10px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--text);
+  background: rgba(10, 10, 14, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--hairline-gold);
+  border-left: 3px solid var(--gold);
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tga-countdown:hover {
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--gold);
+}
+
+body.is-readonly .tga-countdown {
+  bottom: 22px;
+}
+
+body.live-expanded .tga-countdown,
+.tga-countdown.hidden {
+  display: none;
+}
+
+.tga-countdown-icon {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--gold);
+  border-radius: 7px;
+}
+
+.tga-countdown-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.tga-countdown-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tga-countdown-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tga-countdown-time {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-bright);
+}
+
+.tga-countdown.is-live {
+  border-left-color: #ef4444;
+}
+
+.tga-countdown.is-live .tga-countdown-icon {
+  border-color: #ef4444;
+}
+
+.tga-countdown.is-live .tga-countdown-dot {
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+  animation: tga-live-pulse 1.4s ease-in-out infinite;
+}
+
+.tga-countdown.is-live .tga-countdown-time {
+  color: #f87171;
+}
+
+@keyframes tga-live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+:root[data-theme="gta6"] .tga-countdown {
+  padding: 9px 18px 9px 12px;
+  gap: 12px;
+  background: linear-gradient(180deg, rgba(14, 19, 44, 0.93) 0%, rgba(10, 14, 34, 0.9) 100%);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 3px solid var(--hud-pink);
+  border-radius: 0;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  transform-origin: left center;
+  transform: perspective(700px) rotateY(16deg);
+}
+
+:root[data-theme="gta6"] .tga-countdown:hover {
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(254, 116, 167, 0.6);
+}
+
+:root[data-theme="gta6"] .tga-countdown-icon {
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--hud-pink);
+  border-radius: 0;
+  background: rgba(254, 116, 167, 0.08);
+}
+
+:root[data-theme="gta6"] .tga-countdown-dot {
+  background: var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .tga-countdown-label {
+  font-family: var(--font-hud-body);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--hud-white);
+}
+
+:root[data-theme="gta6"] .tga-countdown-time {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--hud-white);
+}
+
+:root[data-theme="gta6"] .tga-countdown.is-live {
+  border-left-color: var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .tga-countdown.is-live .tga-countdown-icon {
+  border-color: var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .tga-countdown.is-live .tga-countdown-dot {
+  background: var(--hud-pink);
+  box-shadow: 0 0 8px var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .tga-countdown.is-live .tga-countdown-time {
+  color: var(--hud-pink);
+}
+
+@media (max-width: 720px) {
+  .tga-countdown {
+    left: 12px;
+    bottom: 58px;
+  }
+
+  body.is-readonly .tga-countdown {
+    bottom: 14px;
+  }
+}
+
+/* GTA VI brand: logo + Pricedown title artwork + smaller editable slogan */
+:root[data-theme="gta6"] .brand-logo {
+  display: block;
+  width: auto;
+  height: 54px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+
+:root[data-theme="gta6"] .eyebrow {
+  display: none;
+}
+
+:root[data-theme="gta6"] .brand-title-art {
+  display: block;
+  width: auto;
+  height: 26px;
+  filter: drop-shadow(2px 2px 0 rgba(254, 116, 167, 0.55));
+}
+
+:root[data-theme="gta6"] .brand-text {
+  gap: 4px;
+}
+
+:root[data-theme="gta6"] .title-row {
+  gap: 10px;
+}
+
+:root[data-theme="gta6"] .title-input {
+  width: 150px;
+  font-family: var(--font-hud-body);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--hud-soft);
+}
+
+:root[data-theme="gta6"] .title-input:focus {
+  width: 220px;
 }
