@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261210-countdown" />
+  <link rel="stylesheet" href="styles.css?v=20261210-board" />
 </head>
 <body>
   <div class="gta-backdrop" aria-hidden="true"></div>
@@ -139,6 +139,7 @@
               </select>
             </label>
             <span class="meta-subtle" id="boardProgress">0 / 25</span>
+            <span class="board-lock-badge hidden" id="boardLockBadge" title="Se cerró 1 hora antes del show">🔒 Tablero cerrado</span>
             <span class="bingo-badge hidden" id="bingoBadge">¡BINGO!</span>
           </div>
 
@@ -230,60 +231,84 @@
         </div>
 
         <div class="live-owner-info" id="liveOwnerBar">
-          <span class="meta-subtle" id="liveOwnerText">Controlado por anfitrión</span>
-          <button type="button" class="btn-outline-sm hidden" id="claimOwnerBtn">Tomar control</button>
-          <button type="button" class="text-action hidden" id="releaseOwnerBtn">Ceder control</button>
+          <span class="meta-subtle" id="liveOwnerText">Controlado por los admins</span>
         </div>
       </div>
 
-      <div class="live-player-shell" id="livePlayerShell">
-        <div id="ytLivePlayer"></div>
-        <div class="live-viewer-shield" id="liveViewerShield" aria-hidden="true"></div>
-      </div>
-
-      <div class="live-controls-bar">
-        <div class="live-controls-left">
-          <div class="live-owner-controls hidden" id="liveOwnerControls">
-            <button type="button" class="live-play-btn" id="livePlayBtn" title="Reproducir / Pausar para todos">▶</button>
-            <button type="button" class="text-action" id="liveBack10Btn">-10s</button>
-            <button type="button" class="text-action" id="liveFwd10Btn">+10s</button>
+      <div class="live-stage" id="liveStage">
+        <div class="live-main">
+          <div class="live-player-shell" id="livePlayerShell">
+            <div id="ytLivePlayer"></div>
+            <div class="live-viewer-shield" id="liveViewerShield" aria-hidden="true"></div>
           </div>
 
-          <div class="live-viewer-controls" id="liveViewerControls">
-            <button type="button" class="btn-outline-sm" id="liveSyncBtn">Sincronizar</button>
+          <div class="live-controls-bar">
+            <div class="live-controls-left">
+              <div class="live-owner-controls hidden" id="liveOwnerControls">
+                <button type="button" class="live-play-btn" id="livePlayBtn" title="Reproducir / Pausar para todos">▶</button>
+                <button type="button" class="text-action" id="liveBack10Btn">-10s</button>
+                <button type="button" class="text-action" id="liveFwd10Btn">+10s</button>
+              </div>
+
+              <div class="live-viewer-controls" id="liveViewerControls">
+                <button type="button" class="btn-outline-sm" id="liveSyncBtn">Sincronizar</button>
+              </div>
+
+              <span class="live-time-readout" id="liveTimeReadout">00:00 / 00:00</span>
+            </div>
+
+            <div class="live-timeline-wrap">
+              <input
+                id="liveTimeline"
+                class="live-timeline"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="0"
+                disabled
+                aria-label="Línea de tiempo"
+              />
+            </div>
+
+            <div class="live-controls-right">
+              <button type="button" class="text-action" id="liveMuteBtn" title="Silenciar (solo para ti)">🔊</button>
+              <input
+                id="liveVolume"
+                class="radio-volume"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value="65"
+                aria-label="Tu volumen"
+              />
+              <button type="button" class="text-action" id="liveFullscreenBtn" title="Expandir a toda la ventana (Esc para salir)">⛶</button>
+            </div>
           </div>
-
-          <span class="live-time-readout" id="liveTimeReadout">00:00 / 00:00</span>
         </div>
 
-        <div class="live-timeline-wrap">
-          <input
-            id="liveTimeline"
-            class="live-timeline"
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value="0"
-            disabled
-            aria-label="Línea de tiempo"
-          />
-        </div>
-
-        <div class="live-controls-right">
-          <button type="button" class="text-action" id="liveMuteBtn" title="Silenciar (solo para ti)">🔊</button>
-          <input
-            id="liveVolume"
-            class="radio-volume"
-            type="range"
-            min="0"
-            max="100"
-            step="5"
-            value="65"
-            aria-label="Tu volumen"
-          />
-          <button type="button" class="text-action" id="liveFullscreenBtn" title="Pantalla completa">⛶</button>
-        </div>
+        <aside class="live-chat" id="liveChat" aria-label="Chat en vivo">
+          <div class="live-chat-inner">
+            <div class="live-chat-header">
+              <span class="live-chat-title">Chat</span>
+              <span class="meta-subtle" id="liveChatCount"></span>
+            </div>
+            <ol class="live-chat-list" id="liveChatList" aria-live="polite"></ol>
+            <form class="live-chat-form" id="liveChatForm" autocomplete="off">
+              <input
+                id="liveChatInput"
+                class="live-chat-input"
+                type="text"
+                maxlength="300"
+                placeholder="Escribe un mensaje..."
+                aria-label="Mensaje"
+              />
+              <button type="submit" class="btn-outline-sm">Enviar</button>
+            </form>
+            <a class="live-chat-login hidden" id="liveChatLogin" href="/auth/discord/login">Entra con Discord para chatear</a>
+          </div>
+        </aside>
       </div>
 
       <form class="live-url-form hidden" id="liveUrlForm">
@@ -291,7 +316,7 @@
           id="liveUrlInput"
           class="minimal-search live-url-input"
           type="url"
-          placeholder="Pegar nuevo link de YouTube (solo dueño)..."
+          placeholder="Pegar nuevo link de YouTube (solo admins)..."
           autocomplete="off"
         />
         <button type="submit" class="btn-outline-sm">Cambiar stream</button>
@@ -405,6 +430,6 @@
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="stage3d.js?v=20261210"></script>
-  <script src="app.js?v=20261210-countdown"></script>
+  <script src="app.js?v=20261210-board"></script>
 </body>
 </html>

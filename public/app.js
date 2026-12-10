@@ -4,6 +4,7 @@
   const params = new URLSearchParams(window.location.search);
   const roomId = (params.get('sala') || 'principal').trim().toLowerCase();
   const LOGIN_REQUIRED_MSG = 'Inicia sesión con Discord para participar';
+  const MAX_CHAT_DOM = 150;
 
   // DOM
   const appRoot = document.getElementById('appRoot');
@@ -44,6 +45,7 @@
   const selfColorDot = document.getElementById('selfColorDot');
   const toggleLockBtn = document.getElementById('toggleLockBtn');
   const sizeSelect = document.getElementById('sizeSelect');
+  const boardLockBadge = document.getElementById('boardLockBadge');
   const tgaCountdown = document.getElementById('tgaCountdown');
   const tgaCountdownLabel = document.getElementById('tgaCountdownLabel');
   const tgaCountdownTime = document.getElementById('tgaCountdownTime');
@@ -61,8 +63,6 @@
   const liveStatusPill = document.getElementById('liveStatusPill');
   const liveStatusLabel = document.getElementById('liveStatusLabel');
   const liveOwnerText = document.getElementById('liveOwnerText');
-  const claimOwnerBtn = document.getElementById('claimOwnerBtn');
-  const releaseOwnerBtn = document.getElementById('releaseOwnerBtn');
   const livePlayerShell = document.getElementById('livePlayerShell');
   const liveOwnerControls = document.getElementById('liveOwnerControls');
   const liveViewerControls = document.getElementById('liveViewerControls');
@@ -75,6 +75,11 @@
   const liveMuteBtn = document.getElementById('liveMuteBtn');
   const liveVolume = document.getElementById('liveVolume');
   const liveFullscreenBtn = document.getElementById('liveFullscreenBtn');
+  const liveChatList = document.getElementById('liveChatList');
+  const liveChatForm = document.getElementById('liveChatForm');
+  const liveChatInput = document.getElementById('liveChatInput');
+  const liveChatLogin = document.getElementById('liveChatLogin');
+  const liveChatCount = document.getElementById('liveChatCount');
   const liveUrlForm = document.getElementById('liveUrlForm');
   const liveUrlInput = document.getElementById('liveUrlInput');
 
@@ -146,10 +151,15 @@
     voteHistory: [],
     winners: {},
     votingLocked: false,
+    votingFinal: false,
+    votingDeadline: null,
+    chat: [],
+    boardLocked: false,
+    showStart: null,
     theme: { ...THEME_PRESETS.tga },
     live: {
-      ownerVoterId: null,
-      ownerName: null,
+      controllerId: null,
+      controllerName: null,
       videoId: '_e0oJSfmIFU',
       playing: false,
       currentTime: 0,
@@ -269,6 +279,10 @@
     adminTag.classList.toggle('hidden', !isAdmin());
     loginBtn.href = loginUrl();
     readonlyLoginLink.href = loginUrl();
+    liveChatLogin.href = loginUrl();
+    liveChatForm.classList.toggle('hidden', !member);
+    liveChatLogin.classList.toggle('hidden', member);
+    renderChat();
     loginBtn.classList.toggle('hidden', member);
     logoutBtn.classList.toggle('hidden', !member);
     readonlyBanner.classList.toggle('hidden', member);
@@ -428,6 +442,8 @@
     bingoView.classList.toggle('hidden', view !== 'bingo');
     awardsView.classList.toggle('hidden', view !== 'awards');
     liveView.classList.toggle('hidden', view !== 'live');
+    document.body.classList.toggle('view-live', view === 'live');
+    if (view !== 'live' && document.body.classList.contains('live-expanded')) setLiveExpanded(false);
 
     if (view === 'awards') {
       if (window.location.hash !== '#premios') {
@@ -449,7 +465,7 @@
 
   navBtns.forEach((btn) => btn.addEventListener('click', () => setActiveView(btn.dataset.view)));
 
-  const TGA_START_MS = Date.UTC(2026, 11, 11, 0, 30, 0);
+  const DEFAULT_TGA_START_MS = Date.UTC(2026, 11, 11, 0, 30, 0);
   const TGA_LIVE_WINDOW_MS = 4 * 60 * 60 * 1000;
 
   function formatCountdown(ms) {
@@ -462,7 +478,7 @@
   }
 
   function tickTgaCountdown() {
-    const diff = TGA_START_MS - Date.now();
+    const diff = (state.showStart || DEFAULT_TGA_START_MS) - Date.now();
     if (diff > 0) {
       tgaCountdown.classList.remove('is-live');
       tgaCountdownLabel.textContent = 'TGA en';
@@ -678,17 +694,23 @@
   });
 
   socket.on('room:state', (nextState) => {
+    if (nextState.live) noteServerTime(nextState.live.serverNow);
     state = {
       ...nextState,
       votes: nextState.votes || {},
       voteHistory: Array.isArray(nextState.voteHistory) ? nextState.voteHistory : [],
       winners: nextState.winners || {},
       votingLocked: Boolean(nextState.votingLocked),
+      votingFinal: Boolean(nextState.votingFinal),
+      chat: Array.isArray(nextState.chat) ? nextState.chat : [],
+      boardLocked: Boolean(nextState.boardLocked),
+      showStart: Number(nextState.showStart) || null,
       theme: nextState.theme || { ...THEME_PRESETS.tga },
       live: nextState.live ? { ...nextState.live, receivedAt: Date.now() } : state.live
     };
     applyTheme(state.theme);
     renderLiveUI();
+    renderChat();
     applyLivePlaybackState(true);
     if (selectedPayload && selectedPayload.kind === 'card') {
       const stillInPool = state.pool.some((c) => c.id === selectedPayload.cardId);
@@ -705,6 +727,11 @@
 
   socket.on('room:live', ({ live, quiet } = {}) => {
     if (!live) return;
+    noteServerTime(live.serverNow);
+    if (live.videoId !== state.live.videoId) {
+      streamTarget = null;
+      streamCooldown = STREAM_BASE_COOLDOWN;
+    }
     state.live = { ...live, receivedAt: Date.now() };
     renderLiveUI();
     applyLivePlaybackState(!quiet);
@@ -771,11 +798,13 @@
     }, 100);
   }
 
-  socket.on('room:votes', ({ votes, voteHistory, winners, votingLocked }) => {
+  socket.on('room:votes', ({ votes, voteHistory, winners, votingLocked, votingFinal, votingDeadline }) => {
     state.votes = votes || {};
     if (Array.isArray(voteHistory)) state.voteHistory = voteHistory;
     if (winners && typeof winners === 'object') state.winners = winners;
     if (typeof votingLocked === 'boolean') state.votingLocked = votingLocked;
+    if (typeof votingFinal === 'boolean') state.votingFinal = votingFinal;
+    if (votingDeadline) state.votingDeadline = votingDeadline;
     scheduleRenderAwards();
   });
 
@@ -998,7 +1027,19 @@
   }
 
   function isLiveOwner() {
-    return Boolean(state.live && state.live.ownerVoterId && state.live.ownerVoterId === selfUser.voterId);
+    return isAdmin();
+  }
+
+  function isLiveController() {
+    return isAdmin() && Boolean(state.live && state.live.controllerId === selfUser.voterId);
+  }
+
+  let serverSkewMs = 0;
+  function noteServerTime(serverNow) {
+    if (Number.isFinite(serverNow)) serverSkewMs = serverNow - Date.now();
+  }
+  function serverNowMs() {
+    return Date.now() + serverSkewMs;
   }
 
   function getExpectedLiveTime() {
@@ -1046,6 +1087,19 @@
     });
   }
 
+  function isLiveStreamLoaded() {
+    if (!livePlayer) return false;
+    try {
+      const data = typeof livePlayer.getVideoData === 'function' ? livePlayer.getVideoData() : null;
+      if (data && data.isLive) return true;
+      const dur = typeof livePlayer.getDuration === 'function' ? livePlayer.getDuration() || 0 : 0;
+      const cur = typeof livePlayer.getCurrentTime === 'function' ? livePlayer.getCurrentTime() || 0 : 0;
+      return dur === 0 && cur > 0;
+    } catch {
+      return false;
+    }
+  }
+
   function applyLivePlaybackState(forceSeek = false) {
     if (!liveReady || !livePlayer || activeView !== 'live') return;
     const l = state.live;
@@ -1062,12 +1116,14 @@
       return;
     }
 
-    const expected = getExpectedLiveTime();
-    const actual = typeof livePlayer.getCurrentTime === 'function' ? livePlayer.getCurrentTime() : 0;
-    const drift = Math.abs(actual - expected);
+    if (!isLiveStreamLoaded()) {
+      const expected = getExpectedLiveTime();
+      const actual = typeof livePlayer.getCurrentTime === 'function' ? livePlayer.getCurrentTime() : 0;
+      const drift = Math.abs(actual - expected);
 
-    if (forceSeek || drift > 1.6) {
-      livePlayer.seekTo(expected, true);
+      if (forceSeek || drift > 1.6) {
+        livePlayer.seekTo(expected, true);
+      }
     }
 
     const pState = typeof livePlayer.getPlayerState === 'function' ? livePlayer.getPlayerState() : -1;
@@ -1083,7 +1139,6 @@
   function renderLiveUI() {
     const l = state.live || {};
     const owner = isLiveOwner();
-    const hasOwner = Boolean(l.ownerVoterId);
 
     liveNavDot.classList.toggle('on-air', Boolean(l.playing));
     liveStatusPill.classList.toggle('on-air', Boolean(l.playing));
@@ -1096,19 +1151,8 @@
 
     livePlayBtn.textContent = l.playing ? '⏸' : '▶';
 
-    if (owner) {
-      liveOwnerText.textContent = '★ Eres el dueño del Live';
-      claimOwnerBtn.classList.add('hidden');
-      releaseOwnerBtn.classList.remove('hidden');
-    } else if (hasOwner) {
-      liveOwnerText.textContent = `Controlado por ${l.ownerName || 'Anfitrión'}`;
-      claimOwnerBtn.classList.add('hidden');
-      releaseOwnerBtn.classList.add('hidden');
-    } else {
-      liveOwnerText.textContent = 'Sin anfitrión asignado';
-      claimOwnerBtn.classList.toggle('hidden', !isMember());
-      releaseOwnerBtn.classList.add('hidden');
-    }
+    const last = l.controllerName ? ` · último cambio: ${l.controllerName}` : '';
+    liveOwnerText.textContent = owner ? `★ Controlas el Live como admin${last}` : `Controlado por los admins${last}`;
   }
 
   // Owner controls
@@ -1156,13 +1200,71 @@
     showToast('Stream actualizado para todos');
   });
 
-  claimOwnerBtn.addEventListener('click', () => emitAction('live:claimOwner'));
-  releaseOwnerBtn.addEventListener('click', () => emitAction('live:releaseOwner'));
+  // Live stream sync (everyone aligned to the most-delayed healthy viewer)
+  let streamTarget = null;
+  let lastStreamSeekAt = 0;
+  let lastStreamReportAt = 0;
+  const STREAM_TOLERANCE = 1.2;
+  const STREAM_BASE_COOLDOWN = 6000;
+  let streamCooldown = STREAM_BASE_COOLDOWN;
+  let streamResidualCheckAt = 0;
+
+  socket.on('live:target', ({ offset, videoId, serverNow } = {}) => {
+    if (!Number.isFinite(offset) || typeof videoId !== 'string') return;
+    noteServerTime(serverNow);
+    streamTarget = { offset, videoId };
+  });
+
+  function seekStreamToTarget() {
+    if (!streamTarget || !livePlayer || streamTarget.videoId !== state.live.videoId) return false;
+    livePlayer.seekTo(streamTarget.offset + serverNowMs() / 1000, true);
+    lastStreamSeekAt = Date.now();
+    streamResidualCheckAt = Date.now() + 3500;
+    return true;
+  }
+
+  function tickStreamSync(cur) {
+    const playing = typeof livePlayer.getPlayerState === 'function' && livePlayer.getPlayerState() === window.YT.PlayerState.PLAYING;
+    if (!playing) return;
+    const now = Date.now();
+    const offset = cur - serverNowMs() / 1000;
+
+    if (now - lastStreamSeekAt > 4000 && now - lastStreamReportAt >= 2000) {
+      socket.emit('live:report', { offset, videoId: state.live.videoId });
+      lastStreamReportAt = now;
+    }
+
+    if (!streamTarget || streamTarget.videoId !== state.live.videoId) return;
+    const drift = offset - streamTarget.offset;
+
+    if (Math.abs(drift) <= STREAM_TOLERANCE) {
+      streamCooldown = STREAM_BASE_COOLDOWN;
+      streamResidualCheckAt = 0;
+      return;
+    }
+
+    if (streamResidualCheckAt && now >= streamResidualCheckAt) {
+      streamResidualCheckAt = 0;
+      streamCooldown = Math.min(60000, streamCooldown * 2);
+    }
+
+    if (now - lastStreamSeekAt > streamCooldown) seekStreamToTarget();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    streamCooldown = STREAM_BASE_COOLDOWN;
+    lastStreamSeekAt = 0;
+  });
 
   // Viewer manual resync (also unlocks browser autoplay audio)
   liveSyncBtn.addEventListener('click', () => {
     if (!livePlayer) initLivePlayer();
     applyLivePlaybackState(true);
+    if (isLiveStreamLoaded()) {
+      streamCooldown = STREAM_BASE_COOLDOWN;
+      seekStreamToTarget();
+    }
     showToast('Sincronizado con el Live');
   });
 
@@ -1187,12 +1289,130 @@
     }
   });
 
+  function setLiveExpanded(expanded) {
+    document.body.classList.toggle('live-expanded', expanded);
+    liveFullscreenBtn.textContent = expanded ? '✕' : '⛶';
+    liveFullscreenBtn.title = expanded ? 'Salir de pantalla completa (Esc)' : 'Expandir a toda la ventana (Esc para salir)';
+    scrollChatToBottom();
+  }
+
   liveFullscreenBtn.addEventListener('click', () => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else if (livePlayerShell.requestFullscreen) {
-      livePlayerShell.requestFullscreen().catch(() => {});
+    setLiveExpanded(!document.body.classList.contains('live-expanded'));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('live-expanded')) setLiveExpanded(false);
+  });
+
+  // Live chat
+
+  function formatChatTime(ts) {
+    const d = new Date(ts);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function isChatNearBottom() {
+    return liveChatList.scrollHeight - liveChatList.scrollTop - liveChatList.clientHeight < 80;
+  }
+
+  function scrollChatToBottom() {
+    liveChatList.scrollTop = liveChatList.scrollHeight;
+  }
+
+  function buildChatMessage(msg) {
+    const li = document.createElement('li');
+    li.className = 'chat-msg';
+    li.dataset.id = msg.id;
+    if (msg.userId && msg.userId === selfUser.voterId) li.classList.add('mine');
+
+    if (msg.avatarUrl) {
+      const img = document.createElement('img');
+      img.className = 'chat-avatar';
+      img.src = msg.avatarUrl;
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      li.appendChild(img);
+    } else {
+      const dot = document.createElement('span');
+      dot.className = 'chat-avatar chat-avatar-dot';
+      dot.style.background = msg.color || '#8b8f9c';
+      li.appendChild(dot);
     }
+
+    const body = document.createElement('div');
+    body.className = 'chat-body';
+    const meta = document.createElement('div');
+    meta.className = 'chat-meta';
+    const name = document.createElement('span');
+    name.className = 'chat-name';
+    name.style.color = msg.color || 'var(--gold-bright)';
+    name.textContent = msg.name || 'Jugador';
+    const time = document.createElement('span');
+    time.className = 'chat-time';
+    time.textContent = formatChatTime(msg.ts);
+    meta.append(name, time);
+    const text = document.createElement('p');
+    text.className = 'chat-text';
+    text.textContent = msg.text;
+    body.append(meta, text);
+    li.appendChild(body);
+
+    if (isAdmin()) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'chat-delete';
+      del.title = 'Borrar mensaje';
+      del.textContent = '×';
+      del.addEventListener('click', () => emitAction('chat:delete', { messageId: msg.id }));
+      li.appendChild(del);
+    }
+    return li;
+  }
+
+  function updateChatCount() {
+    const n = (state.chat || []).length;
+    liveChatCount.textContent = n ? `${n} mensajes` : '';
+  }
+
+  function renderChat() {
+    const messages = state.chat || [];
+    const frag = document.createDocumentFragment();
+    if (messages.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'chat-empty';
+      empty.textContent = 'Todavía no hay mensajes. ¡Rompe el hielo!';
+      frag.appendChild(empty);
+    }
+    for (const msg of messages.slice(-MAX_CHAT_DOM)) frag.appendChild(buildChatMessage(msg));
+    liveChatList.replaceChildren(frag);
+    updateChatCount();
+    scrollChatToBottom();
+  }
+
+  socket.on('chat:message', (msg) => {
+    if (!msg || !msg.id) return;
+    const stick = isChatNearBottom() || msg.userId === selfUser.voterId;
+    state.chat = [...(state.chat || []), msg].slice(-MAX_CHAT_DOM);
+    const empty = liveChatList.querySelector('.chat-empty');
+    if (empty) empty.remove();
+    liveChatList.appendChild(buildChatMessage(msg));
+    while (liveChatList.childElementCount > MAX_CHAT_DOM) liveChatList.firstElementChild.remove();
+    updateChatCount();
+    if (stick) scrollChatToBottom();
+  });
+
+  socket.on('chat:deleted', ({ id } = {}) => {
+    state.chat = (state.chat || []).filter((m) => m.id !== id);
+    const el = liveChatList.querySelector(`[data-id="${CSS.escape(String(id))}"]`);
+    if (el) el.remove();
+    updateChatCount();
+  });
+
+  liveChatForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = liveChatInput.value.trim();
+    if (!text) return;
+    if (emitAction('chat:send', { text })) liveChatInput.value = '';
   });
 
   // Live UI clock + owner heartbeat + viewer drift correction
@@ -1202,18 +1422,25 @@
     const dur = typeof livePlayer.getDuration === 'function' ? livePlayer.getDuration() || 0 : 0;
     const cur = typeof livePlayer.getCurrentTime === 'function' ? livePlayer.getCurrentTime() || 0 : getExpectedLiveTime();
 
+    const streaming = isLiveStreamLoaded();
+    liveTimeline.classList.toggle('hidden', streaming);
     if (dur > 0 && !liveSeeking) {
       liveTimeline.max = String(Math.floor(dur));
       liveTimeline.value = String(Math.floor(cur));
     }
-    liveTimeReadout.textContent = `${formatSeconds(cur)} / ${formatSeconds(dur)}`;
+    liveTimeReadout.textContent = streaming ? '● En directo' : `${formatSeconds(cur)} / ${formatSeconds(dur)}`;
 
-    if (isLiveOwner() && state.live.playing) {
+    if (streaming) {
+      tickStreamSync(cur);
+      return;
+    }
+
+    if (isLiveController() && state.live.playing) {
       ownerHeartbeatTick++;
       if (ownerHeartbeatTick % 5 === 0) {
         emitAction('live:control', { action: 'sync', time: cur });
       }
-    } else if (!isLiveOwner() && state.live.playing) {
+    } else if (!isLiveController() && state.live.playing) {
       const expected = getExpectedLiveTime();
       if (Math.abs(cur - expected) > 2.2) {
         livePlayer.seekTo(expected, true);
@@ -1527,13 +1754,79 @@
     });
   }
 
+  function boardEditBlocked() {
+    if (!state.boardLocked) return false;
+    showToast('El tablero se cerró 1 hora antes del show');
+    return true;
+  }
+
   function applyPayloadToBoardCell(payload, targetIndex) {
-    if (!payload) return;
+    if (!payload || boardEditBlocked()) return;
     if (payload.kind === 'card' && payload.cardId) {
       emitAction('card:move', { cardId: payload.cardId, targetType: 'board', targetIndex });
     } else if (payload.kind === 'game' && payload.game) {
       addGameToRoom(payload.game, targetIndex);
     }
+  }
+
+  function buildCellFooter(cellData) {
+    const footer = document.createElement('div');
+    footer.className = 'cell-footer';
+
+    const placer = cellData.placedBy;
+    if (placer && placer.name) {
+      const who = document.createElement('span');
+      who.className = 'cell-placer';
+      who.title = `Colocada por ${placer.name}`;
+      if (placer.avatarUrl) {
+        const img = document.createElement('img');
+        img.src = placer.avatarUrl;
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        img.draggable = false;
+        who.appendChild(img);
+      } else {
+        const dot = document.createElement('span');
+        dot.className = 'cell-placer-dot';
+        dot.style.background = placer.color || '#8b8f9c';
+        dot.textContent = placer.name.slice(0, 1).toUpperCase();
+        who.appendChild(dot);
+      }
+      const name = document.createElement('span');
+      name.className = 'cell-placer-name';
+      name.textContent = placer.name;
+      who.appendChild(name);
+      footer.appendChild(who);
+    }
+
+    const ratings = cellData.ratings || {};
+    let up = 0;
+    let down = 0;
+    for (const v of Object.values(ratings)) {
+      if (v === 1) up++;
+      else if (v === -1) down++;
+    }
+    const mine = selfUser.voterId ? ratings[selfUser.voterId] : undefined;
+
+    const rate = document.createElement('span');
+    rate.className = 'cell-rate';
+    for (const [value, icon, count] of [[1, '👍', up], [-1, '👎', down]]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cell-rate-btn';
+      if (mine === value) btn.classList.add('active');
+      btn.title = value === 1 ? 'Me gusta' : 'No me gusta';
+      btn.textContent = `${icon} ${count}`;
+      btn.draggable = false;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        emitAction('card:rate', { cardId: cellData.id, value });
+      });
+      btn.addEventListener('dblclick', (e) => e.stopPropagation());
+      rate.appendChild(btn);
+    }
+    footer.appendChild(rate);
+    return footer;
   }
 
   function renderBoard() {
@@ -1551,6 +1844,9 @@
 
     boardGridEl.dataset.size = String(state.size);
     boardGridEl.innerHTML = '';
+    const locked = Boolean(state.boardLocked);
+    document.body.classList.toggle('board-locked', locked);
+    boardLockBadge.classList.toggle('hidden', !locked);
 
     for (let i = 0; i < total; i++) {
       const cellData = state.board[i];
@@ -1560,7 +1856,7 @@
 
       if (cellData) {
         cell.classList.add('filled');
-        cell.draggable = true;
+        cell.draggable = !locked;
         if (cellData.image) cell.classList.add('has-image');
         if (cellData.marked) cell.classList.add('marked');
         if (winningCells.has(i)) cell.classList.add('bingo-line');
@@ -1595,7 +1891,9 @@
           emitAction('card:move', { cardId: cellData.id, targetType: 'pool' });
         });
 
-        cell.append(check, textEl, returnBtn);
+        cell.append(check, textEl);
+        if (!locked) cell.appendChild(returnBtn);
+        cell.appendChild(buildCellFooter(cellData));
         attach3DTilt(cell, 11);
 
         cell.addEventListener('click', () => {
@@ -1609,6 +1907,7 @@
 
         cell.addEventListener('dblclick', (e) => {
           e.stopPropagation();
+          if (boardEditBlocked()) return;
           startInlineEdit(textEl, cellData);
         });
 
@@ -1672,7 +1971,16 @@
     const locked = Boolean(state.votingLocked);
     const totalCats = awardsCategories.length || 30;
 
-    toggleLockBtn.textContent = locked ? '🔒 Votaciones cerradas (Abrir)' : 'Cerrar votaciones';
+    const final = Boolean(state.votingFinal);
+    toggleLockBtn.textContent = final
+      ? '🔒 Votaciones cerradas (definitivo)'
+      : locked
+        ? '🔒 Votaciones cerradas (Abrir)'
+        : 'Cerrar votaciones';
+    toggleLockBtn.disabled = final;
+    toggleLockBtn.title = final
+      ? 'Se cerraron automáticamente 1 hora antes del show'
+      : 'Se cierran automáticamente 1 hora antes del show (6:30 PM ET)';
     toggleLockBtn.classList.toggle('locked', locked);
 
     let myVoteCount = 0;

@@ -73,6 +73,27 @@ const CURSOR_COLORS = [
 
 const ANON_COLOR = '#8b8f9c';
 
+function parseEnvTime(name) {
+  const value = Date.parse(process.env[name] || '');
+  return Number.isFinite(value) ? value : null;
+}
+
+const SHOW_START_MS = parseEnvTime('SHOW_START') ?? Date.UTC(2026, 11, 11, 0, 30, 0);
+const LOCK_AT_MS = parseEnvTime('VOTING_DEADLINE') ?? SHOW_START_MS - 60 * 60 * 1000;
+const OFFICIAL_LIVE_VIDEO_ID = '2BzzL39yxYU';
+
+function isVotingFinal() {
+  return Date.now() >= LOCK_AT_MS;
+}
+
+function isBoardLocked() {
+  return Date.now() >= LOCK_AT_MS;
+}
+
+function isShowStarted() {
+  return Date.now() >= SHOW_START_MS;
+}
+
 const db = openDatabase(DB_FILE);
 const roomStore = createRoomStore(db);
 const auth = createAuth({ db, palette: CURSOR_COLORS });
@@ -694,12 +715,16 @@ function sanitizeStreamUrl(raw) {
   return trimmed;
 }
 
-const DEFAULT_LIVE_VIDEO_ID = '_e0oJSfmIFU';
+const DEFAULT_LIVE_VIDEO_ID = 'rFZHOHl-L8A';
+const LIVE_VIDEO_MIGRATION = '2026-12-10-prestream-rFZHOHl-L8A';
+const MAX_CHAT_STORED = 150;
+const MAX_CHAT_SENT = 100;
+const MAX_CHAT_LENGTH = 300;
 
 function createDefaultLive() {
   return {
-    ownerVoterId: null,
-    ownerName: null,
+    controllerId: null,
+    controllerName: null,
     videoId: DEFAULT_LIVE_VIDEO_ID,
     playing: false,
     currentTime: 0,
@@ -734,8 +759,8 @@ function getEffectiveLiveTime(live) {
 function serializeLive(live) {
   const l = live || createDefaultLive();
   return {
-    ownerVoterId: l.ownerVoterId,
-    ownerName: l.ownerName,
+    controllerId: l.controllerId || null,
+    controllerName: l.controllerName || null,
     videoId: l.videoId || DEFAULT_LIVE_VIDEO_ID,
     playing: Boolean(l.playing),
     currentTime: getEffectiveLiveTime(l),
@@ -807,9 +832,24 @@ function getOrCreateRoom(roomId) {
   if (!Array.isArray(rooms[id].voteHistory)) rooms[id].voteHistory = [];
   if (!rooms[id].winners || typeof rooms[id].winners !== 'object') rooms[id].winners = {};
   if (typeof rooms[id].votingLocked !== 'boolean') rooms[id].votingLocked = false;
+  if (isVotingFinal()) rooms[id].votingLocked = true;
   if (!rooms[id].theme || typeof rooms[id].theme !== 'object') rooms[id].theme = { ...THEME_PRESETS.tga };
   if (!rooms[id].live || typeof rooms[id].live !== 'object') rooms[id].live = createDefaultLive();
   if (!rooms[id].live.videoId) rooms[id].live.videoId = DEFAULT_LIVE_VIDEO_ID;
+  if ('ownerVoterId' in rooms[id].live || 'ownerName' in rooms[id].live) {
+    delete rooms[id].live.ownerVoterId;
+    delete rooms[id].live.ownerName;
+    scheduleSave();
+  }
+  if (rooms[id].liveVideoMigration !== LIVE_VIDEO_MIGRATION) {
+    rooms[id].live.videoId = DEFAULT_LIVE_VIDEO_ID;
+    rooms[id].live.currentTime = 0;
+    rooms[id].live.playing = true;
+    rooms[id].live.updatedAt = Date.now();
+    rooms[id].liveVideoMigration = LIVE_VIDEO_MIGRATION;
+    scheduleSave();
+  }
+  if (!Array.isArray(rooms[id].chat)) rooms[id].chat = [];
   if (!rooms[id].radio || !Array.isArray(rooms[id].radio.stations) || rooms[id].radio.version !== 2) {
     const customStations =
       rooms[id].radio && Array.isArray(rooms[id].radio.stations)
@@ -836,10 +876,15 @@ function serializeRoomForClient(room, presence) {
     votes: room.votes,
     voteHistory: room.voteHistory.slice(0, 60),
     winners: room.winners,
-    votingLocked: room.votingLocked,
+    votingLocked: room.votingLocked || isVotingFinal(),
+    votingFinal: isVotingFinal(),
+    votingDeadline: LOCK_AT_MS,
+    boardLocked: isBoardLocked(),
+    showStart: SHOW_START_MS,
     theme: room.theme || { ...THEME_PRESETS.tga },
     radio: room.radio || createDefaultRadio(),
     live: serializeLive(room.live),
+    chat: room.chat.slice(-MAX_CHAT_SENT),
     users: presence.users,
     participants: presence.participants
   };
@@ -863,7 +908,9 @@ function broadcastVotes(roomId) {
     votes: room.votes,
     voteHistory: room.voteHistory.slice(0, 60),
     winners: room.winners,
-    votingLocked: room.votingLocked
+    votingLocked: room.votingLocked || isVotingFinal(),
+    votingFinal: isVotingFinal(),
+    votingDeadline: LOCK_AT_MS
   });
   scheduleSave();
 }
@@ -882,12 +929,81 @@ io.use((socket, next) => {
   next();
 });
 
-function handleUserLogin(user) {
-  for (const roomId of syncUserSnapshots(rooms, user)) {
-    broadcastVotes(roomId);
-    const room = rooms[roomId];
-    if (room && room.live) io.to(roomId).emit('room:live', { live: serializeLive(room.live) });
+let boardLockAnnounced = isBoardLocked();
+
+setInterval(() => {
+  if (isVotingFinal()) {
+    for (const [roomId, room] of Object.entries(rooms)) {
+      if (room && !room.votingLocked) {
+        room.votingLocked = true;
+        broadcastVotes(roomId);
+        console.log(`Votaciones cerradas automáticamente en la sala ${roomId}`);
+      }
+    }
   }
+  if (isBoardLocked() && !boardLockAnnounced) {
+    boardLockAnnounced = true;
+    for (const roomId of Object.keys(rooms)) broadcastRoom(roomId);
+    console.log('Tablero cerrado automáticamente');
+  }
+  if (isShowStarted()) {
+    for (const [roomId, room] of Object.entries(rooms)) {
+      if (!room || !room.live || room.officialStreamApplied) continue;
+      room.officialStreamApplied = true;
+      room.live.videoId = OFFICIAL_LIVE_VIDEO_ID;
+      room.live.currentTime = 0;
+      room.live.playing = true;
+      room.live.updatedAt = Date.now();
+      roomStreamTargets.delete(roomId);
+      io.to(roomId).emit('room:live', { live: serializeLive(room.live) });
+      scheduleSave();
+      console.log(`Live cambiado al stream oficial en la sala ${roomId}`);
+    }
+  }
+}, 2000).unref();
+
+// --- Live stream sync: align every viewer to the most-delayed healthy viewer ---
+const STREAM_REPORT_TTL_MS = 12000;
+const STREAM_OUTLIER_SECONDS = 15;
+const roomStreamReports = new Map(); // roomId -> Map<socketId, { offset, videoId, t }>
+const roomStreamTargets = new Map(); // roomId -> { offset, videoId, sentAt }
+
+function computeStreamTarget(roomId, videoId) {
+  const reports = roomStreamReports.get(roomId);
+  if (!reports) return null;
+  const now = Date.now();
+  const offsets = [];
+  for (const [sid, r] of reports) {
+    if (now - r.t > STREAM_REPORT_TTL_MS) {
+      reports.delete(sid);
+      continue;
+    }
+    if (r.videoId === videoId) offsets.push(r.offset);
+  }
+  if (offsets.length === 0) return null;
+  offsets.sort((a, b) => a - b);
+  const median = offsets[Math.floor(offsets.length / 2)];
+  const healthy = offsets.filter((o) => o >= median - STREAM_OUTLIER_SECONDS);
+  return healthy[0];
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const roomId of roomStreamReports.keys()) {
+    const room = rooms[roomId];
+    if (!room || !room.live) continue;
+    const videoId = room.live.videoId;
+    const target = computeStreamTarget(roomId, videoId);
+    if (target === null) continue;
+    const prev = roomStreamTargets.get(roomId);
+    if (prev && prev.videoId === videoId && Math.abs(prev.offset - target) < 0.25 && now - prev.sentAt < 10000) continue;
+    roomStreamTargets.set(roomId, { offset: target, videoId, sentAt: now });
+    io.to(roomId).emit('live:target', { offset: target, videoId, serverNow: now });
+  }
+}, 2000).unref();
+
+function handleUserLogin(user) {
+  for (const roomId of syncUserSnapshots(rooms, user)) broadcastRoom(roomId);
 }
 
 io.on('connection', (socket) => {
@@ -961,11 +1077,6 @@ io.on('connection', (socket) => {
         isAdmin: account.isAdmin,
         anonNumber: null
       };
-      if (!room.live.ownerVoterId) {
-        room.live.ownerVoterId = account.id;
-        room.live.ownerName = account.name;
-        scheduleSave();
-      }
     } else {
       const existing = usersMap.get(socket.id);
       const anonNumber = (existing && existing.anonNumber) || nextAnonNumber(currentRoomId);
@@ -1026,7 +1137,7 @@ io.on('connection', (socket) => {
     if (!currentRoomId || !allowAction()) return;
     if (typeof categoryId !== 'string' || typeof nomineeId !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
-    if (room.votingLocked) {
+    if (room.votingLocked || isVotingFinal()) {
       socket.emit('toast', { message: 'Las votaciones están cerradas' });
       return;
     }
@@ -1078,6 +1189,12 @@ io.on('connection', (socket) => {
   onAdmin('awards:toggleLock', () => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
+    if (isVotingFinal()) {
+      room.votingLocked = true;
+      socket.emit('toast', { message: 'Las votaciones se cerraron 1 hora antes del show y ya no se pueden abrir' });
+      broadcastVotes(currentRoomId);
+      return;
+    }
     room.votingLocked = !room.votingLocked;
     broadcastVotes(currentRoomId);
   });
@@ -1099,7 +1216,7 @@ io.on('connection', (socket) => {
     broadcastVotes(currentRoomId);
   });
 
-  onMember('card:add', ({ text, image, releaseDate, metacriticSlug, targetIndex } = {}) => {
+  onMember('card:add', ({ text, image, releaseDate, metacriticSlug, targetIndex } = {}, user) => {
     if (!currentRoomId || !allowAction() || typeof text !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
     const safeImage = sanitizeImageUrl(image);
@@ -1119,9 +1236,10 @@ io.on('connection', (socket) => {
 
       const idx = Number(targetIndex);
       if (Number.isInteger(idx) && idx >= 0 && idx < room.size * room.size) {
+        if (boardLockedFor(user)) return;
         const existing = room.board[idx];
         if (existing) room.pool.unshift(stripMarked(existing));
-        room.board[idx] = { ...card, marked: false };
+        room.board[idx] = { ...card, marked: false, ...placement(user) };
       } else {
         room.pool.unshift(card);
       }
@@ -1150,7 +1268,7 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  onMember('card:update', ({ cardId, text } = {}) => {
+  onMember('card:update', ({ cardId, text } = {}, user) => {
     if (!currentRoomId || !allowAction()) return;
     if (typeof cardId !== 'string' || typeof text !== 'string') return;
     const cleaned = text.trim().slice(0, 120);
@@ -1159,27 +1277,30 @@ io.on('connection', (socket) => {
     const room = getOrCreateRoom(currentRoomId);
     const found = findCard(room, cardId);
     if (!found) return;
+    if (found.location === 'board' && boardLockedFor(user)) return;
 
     found.card.text = cleaned;
     broadcastRoom(currentRoomId);
   });
 
-  onAdmin('card:delete', ({ cardId } = {}) => {
+  onAdmin('card:delete', ({ cardId } = {}, user) => {
     if (!currentRoomId || !allowAction() || typeof cardId !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
     const found = findCard(room, cardId);
     if (!found) return;
+    if (found.location === 'board' && boardLockedFor(user)) return;
 
     if (found.location === 'pool') room.pool.splice(found.index, 1);
     else room.board[found.index] = null;
     broadcastRoom(currentRoomId);
   });
 
-  onMember('card:move', ({ cardId, targetType, targetIndex } = {}) => {
+  onMember('card:move', ({ cardId, targetType, targetIndex } = {}, user) => {
     if (!currentRoomId || !allowAction() || typeof cardId !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
     const found = findCard(room, cardId);
     if (!found) return;
+    if ((targetType === 'board' || found.location === 'board') && boardLockedFor(user)) return;
 
     const totalCells = room.size * room.size;
 
@@ -1191,7 +1312,7 @@ io.on('connection', (socket) => {
         const [card] = room.pool.splice(found.index, 1);
         const existing = room.board[idx];
         if (existing) room.pool.unshift(stripMarked(existing));
-        room.board[idx] = { ...stripMarked(card), marked: false };
+        room.board[idx] = { ...stripMarked(card), marked: false, ...placement(user) };
       } else if (found.location === 'board') {
         if (found.index === idx) return;
         const temp = room.board[idx];
@@ -1252,43 +1373,14 @@ io.on('connection', (socket) => {
     scheduleSave();
   });
 
-  // --- Owner-Controlled Synchronized Live Stream ---
-  onMember('live:claimOwner', () => {
+  // --- Admin-Controlled Synchronized Live ---
+  onAdmin('live:control', ({ action, time, videoUrl } = {}, user) => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
-    if (room.live.ownerVoterId) return; // already owned
-    const usersMap = getRoomUsersMap(currentRoomId);
-    const user = usersMap.get(socket.id);
-    if (!user) return;
-    room.live.ownerVoterId = user.voterId;
-    room.live.ownerName = user.name;
-    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
-    scheduleSave();
-  });
-
-  onMember('live:releaseOwner', () => {
-    if (!currentRoomId || !allowAction()) return;
-    const room = getOrCreateRoom(currentRoomId);
-    const usersMap = getRoomUsersMap(currentRoomId);
-    const user = usersMap.get(socket.id);
-    if (!user || room.live.ownerVoterId !== user.voterId) return;
-    room.live.ownerVoterId = null;
-    room.live.ownerName = null;
-    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
-    scheduleSave();
-  });
-
-  onMember('live:control', ({ action, time, videoUrl } = {}) => {
-    if (!currentRoomId || !allowAction()) return;
-    const room = getOrCreateRoom(currentRoomId);
-    const usersMap = getRoomUsersMap(currentRoomId);
-    const user = usersMap.get(socket.id);
-    if (!user) return;
-
-    // Strictly enforce: only the room owner can control playback/seek/video
-    if (room.live.ownerVoterId !== user.voterId) {
-      socket.emit('toast', { message: `Solo el dueño (${room.live.ownerName || 'Anfitrión'}) puede controlar el Live` });
-      return;
+    if (action === 'sync' && room.live.controllerId && room.live.controllerId !== user.voterId) return;
+    if (action !== 'sync') {
+      room.live.controllerId = user.voterId;
+      room.live.controllerName = user.name;
     }
 
     const safeTime = Number.isFinite(Number(time)) && Number(time) >= 0 ? Number(time) : getEffectiveLiveTime(room.live);
@@ -1320,6 +1412,7 @@ io.on('connection', (socket) => {
       room.live.currentTime = 0;
       room.live.playing = false;
       room.live.updatedAt = Date.now();
+      roomStreamTargets.delete(currentRoomId);
     } else {
       return;
     }
@@ -1376,8 +1469,8 @@ io.on('connection', (socket) => {
     scheduleSave();
   });
 
-  onMember('board:size', ({ size } = {}) => {
-    if (!currentRoomId || !allowAction()) return;
+  onMember('board:size', ({ size } = {}, user) => {
+    if (!currentRoomId || !allowAction() || boardLockedFor(user)) return;
     const nextSize = Number(size);
     if (![3, 4, 5].includes(nextSize)) return;
 
@@ -1398,8 +1491,8 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  onMember('board:shuffle', () => {
-    if (!currentRoomId || !allowAction()) return;
+  onMember('board:shuffle', (_payload, user) => {
+    if (!currentRoomId || !allowAction() || boardLockedFor(user)) return;
     const room = getOrCreateRoom(currentRoomId);
     const filled = room.board.filter(Boolean);
     if (filled.length < 2) return;
@@ -1414,8 +1507,8 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  onMember('board:autofill', () => {
-    if (!currentRoomId || !allowAction()) return;
+  onMember('board:autofill', (_payload, user) => {
+    if (!currentRoomId || !allowAction() || boardLockedFor(user)) return;
     const room = getOrCreateRoom(currentRoomId);
     if (room.pool.length === 0) return;
 
@@ -1430,7 +1523,7 @@ io.on('connection', (socket) => {
       if (!room.board[i]) {
         const card = shuffledPool.shift();
         usedIds.add(card.id);
-        room.board[i] = { ...stripMarked(card), marked: false };
+        room.board[i] = { ...stripMarked(card), marked: false, ...placement(user) };
       }
     }
 
@@ -1439,8 +1532,8 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  onMember('board:clearMarks', () => {
-    if (!currentRoomId || !allowAction()) return;
+  onMember('board:clearMarks', (_payload, user) => {
+    if (!currentRoomId || !allowAction() || boardLockedFor(user, { adminAllowed: true })) return;
     const room = getOrCreateRoom(currentRoomId);
     room.board.forEach((cell) => {
       if (cell) cell.marked = false;
@@ -1448,8 +1541,8 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  onMember('board:returnAll', () => {
-    if (!currentRoomId || !allowAction()) return;
+  onMember('board:returnAll', (_payload, user) => {
+    if (!currentRoomId || !allowAction() || boardLockedFor(user)) return;
     const room = getOrCreateRoom(currentRoomId);
     let moved = false;
     for (let i = room.board.length - 1; i >= 0; i--) {
@@ -1479,6 +1572,80 @@ io.on('connection', (socket) => {
   ]);
   let lastReactionTs = 0;
 
+  function boardLockedFor(user, { adminAllowed = false } = {}) {
+    if (!isBoardLocked() || (adminAllowed && user && user.isAdmin)) return false;
+    socket.emit('toast', { message: 'El tablero se cerró 1 hora antes del show' });
+    return true;
+  }
+
+  function placement(user) {
+    return {
+      placedBy: { id: user.voterId, name: user.name, avatarUrl: user.avatarUrl || null, color: user.color },
+      placedAt: Date.now()
+    };
+  }
+
+  onMember('card:rate', ({ cardId, value } = {}, user) => {
+    if (!currentRoomId || !allowAction() || typeof cardId !== 'string') return;
+    if (value !== 1 && value !== -1) return;
+    const room = getOrCreateRoom(currentRoomId);
+    const cell = room.board.find((c) => c && c.id === cardId);
+    if (!cell) return;
+    if (!cell.ratings || typeof cell.ratings !== 'object') cell.ratings = {};
+    if (cell.ratings[user.voterId] === value) delete cell.ratings[user.voterId];
+    else cell.ratings[user.voterId] = value;
+    broadcastRoom(currentRoomId);
+  });
+
+  let lastStreamReportTs = 0;
+
+  socket.on('live:report', ({ offset, videoId } = {}) => {
+    if (!currentRoomId || typeof videoId !== 'string' || !Number.isFinite(offset)) return;
+    const now = Date.now();
+    if (now - lastStreamReportTs < 1500) return;
+    lastStreamReportTs = now;
+    const room = rooms[currentRoomId];
+    if (!room || !room.live || room.live.videoId !== videoId) return;
+    if (!roomStreamReports.has(currentRoomId)) roomStreamReports.set(currentRoomId, new Map());
+    roomStreamReports.get(currentRoomId).set(socket.id, { offset, videoId, t: now });
+  });
+
+  let lastChatTs = 0;
+
+  onMember('chat:send', ({ text } = {}, user) => {
+    if (!currentRoomId || typeof text !== 'string') return;
+    const now = Date.now();
+    if (now - lastChatTs < 600) return;
+    const cleaned = text.replace(/\s+/g, ' ').trim().slice(0, MAX_CHAT_LENGTH);
+    if (!cleaned) return;
+    lastChatTs = now;
+
+    const room = getOrCreateRoom(currentRoomId);
+    const message = {
+      id: makeId(),
+      userId: user.voterId,
+      name: user.name,
+      color: user.color,
+      avatarUrl: user.avatarUrl || null,
+      text: cleaned,
+      ts: now
+    };
+    room.chat.push(message);
+    if (room.chat.length > MAX_CHAT_STORED) room.chat.splice(0, room.chat.length - MAX_CHAT_STORED);
+    io.to(currentRoomId).emit('chat:message', message);
+    scheduleSave();
+  });
+
+  onAdmin('chat:delete', ({ messageId } = {}) => {
+    if (!currentRoomId || !allowAction() || typeof messageId !== 'string') return;
+    const room = getOrCreateRoom(currentRoomId);
+    const idx = room.chat.findIndex((m) => m.id === messageId);
+    if (idx === -1) return;
+    room.chat.splice(idx, 1);
+    io.to(currentRoomId).emit('chat:deleted', { id: messageId });
+    scheduleSave();
+  });
+
   onMember('reaction:send', ({ emoji } = {}) => {
     if (!currentRoomId || typeof emoji !== 'string') return;
     if (!ALLOWED_REACTIONS.has(emoji)) return;
@@ -1498,6 +1665,11 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     if (currentRoomId) {
+      const reports = roomStreamReports.get(currentRoomId);
+      if (reports) {
+        reports.delete(socket.id);
+        if (reports.size === 0) roomStreamReports.delete(currentRoomId);
+      }
       const usersMap = roomPresence.get(currentRoomId);
       if (usersMap) {
         usersMap.delete(socket.id);
