@@ -59,6 +59,14 @@
   const awardsView = document.getElementById('awardsView');
   const liveView = document.getElementById('liveView');
   const resultsView = document.getElementById('resultsView');
+  const vcView = document.getElementById('vcView');
+  const vcShell = document.getElementById('vcShell');
+  const vcLaunch = document.getElementById('vcLaunch');
+  const vcStartBtn = document.getElementById('vcStartBtn');
+  const vcCloseBtn = document.getElementById('vcCloseBtn');
+  const vcFullscreenBtn = document.getElementById('vcFullscreenBtn');
+  const vcStatusPill = document.getElementById('vcStatusPill');
+  const vcStatusLabel = document.getElementById('vcStatusLabel');
   const resultsLocked = document.getElementById('resultsLocked');
   const resultsProgress = document.getElementById('resultsProgress');
   const resultsPublishedEl = document.getElementById('resultsPublished');
@@ -251,7 +259,9 @@
         ? 'live'
         : window.location.hash === '#resultados'
           ? 'results'
-          : 'bingo';
+          : window.location.hash === '#vicecity'
+            ? 'vc'
+            : 'bingo';
   let activeAwardsMode = 'categories';
   let activeAwardGroup = 'all';
   let awardsSearchTerm = '';
@@ -635,6 +645,7 @@
     awardsView.classList.toggle('hidden', view !== 'awards');
     liveView.classList.toggle('hidden', view !== 'live');
     resultsView.classList.toggle('hidden', view !== 'results');
+    vcView.classList.toggle('hidden', view !== 'vc');
     document.body.classList.toggle('view-live', view === 'live');
     if (view !== 'live' && document.body.classList.contains('live-expanded')) setLiveExpanded(false);
 
@@ -656,12 +667,63 @@
       initLivePlayer();
       renderLiveUI();
       applyLivePlaybackState(true);
+    } else if (view === 'vc') {
+      if (window.location.hash !== '#vicecity') {
+        history.replaceState(null, '', `${window.location.pathname}${window.location.search}#vicecity`);
+      }
     } else if (window.location.hash) {
       history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     }
   }
 
   navBtns.forEach((btn) => btn.addEventListener('click', () => setActiveView(btn.dataset.view)));
+
+  const VC_ORIGIN = 'https://vc.andresdev.xyz';
+  let vcFrame = null;
+
+  function setVcRunning(running) {
+    vcLaunch.classList.toggle('hidden', running);
+    vcCloseBtn.classList.toggle('hidden', !running);
+    vcFullscreenBtn.classList.toggle('hidden', !running);
+    vcStatusPill.classList.toggle('on-air', running);
+    vcStatusLabel.textContent = running ? 'EN JUEGO' : 'APAGADO';
+  }
+
+  function startVc() {
+    if (vcFrame) return;
+    if (radioPlaying) pausePersonalRadio();
+    vcFrame = document.createElement('iframe');
+    vcFrame.src = `${VC_ORIGIN}/`;
+    vcFrame.title = 'GTA Vice City';
+    vcFrame.allow = 'fullscreen; autoplay; gamepad';
+    vcFrame.allowFullscreen = true;
+    vcShell.appendChild(vcFrame);
+    setVcRunning(true);
+    vcFrame.focus();
+  }
+
+  function stopVc() {
+    if (!vcFrame) return;
+    if (document.fullscreenElement === vcShell) document.exitFullscreen().catch(() => {});
+    vcFrame.remove();
+    vcFrame = null;
+    setVcRunning(false);
+  }
+
+  function enterVcFullscreen() {
+    if (!vcFrame || document.fullscreenElement) return;
+    vcShell.requestFullscreen().catch(() => {});
+    vcFrame.focus();
+  }
+
+  vcStartBtn.addEventListener('click', startVc);
+  vcCloseBtn.addEventListener('click', stopVc);
+  vcFullscreenBtn.addEventListener('click', enterVcFullscreen);
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== VC_ORIGIN || !vcFrame || e.source !== vcFrame.contentWindow) return;
+    if (e.data && e.data.event === 'request-fullscreen') enterVcFullscreen();
+  });
 
   const DEFAULT_TGA_START_MS = Date.UTC(2026, 11, 11, 0, 30, 0);
   const TGA_LIVE_WINDOW_MS = 4 * 60 * 60 * 1000;

@@ -2040,6 +2040,107 @@ body {
   border: 0;
 }
 
+.vc-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: min(1280px, calc((100vh - 260px) * 16 / 9));
+  margin: 0 auto;
+}
+
+.vc-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.vc-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vc-actions a.btn-outline-sm {
+  text-decoration: none;
+}
+
+.vc-shell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 320px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #100a36;
+  border: 1px solid var(--hairline-gold);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+}
+
+.vc-shell:fullscreen {
+  border: 0;
+  border-radius: 0;
+  aspect-ratio: auto;
+}
+
+.vc-shell iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.vc-launch {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 32px;
+}
+
+.vc-launch-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+
+.vc-launch-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  max-width: 460px;
+  padding: 18px 22px;
+  border-radius: 12px;
+  background: rgba(8, 4, 24, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+@media (max-width: 720px) {
+  .vc-view {
+    max-width: none;
+  }
+  .vc-launch {
+    padding: 14px;
+  }
+}
+
 .live-viewer-shield {
   position: absolute;
   inset: 0;
@@ -3788,7 +3889,8 @@ body.board-locked:not(.is-admin) #clearMarksBtn {
   color: var(--hud-pink);
 }
 
-:root[data-theme="gta6"] .live-player-shell {
+:root[data-theme="gta6"] .live-player-shell,
+:root[data-theme="gta6"] .vc-shell {
   border-radius: 0;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }

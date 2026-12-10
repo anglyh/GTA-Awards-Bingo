@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Bebas+Neue&family=Cinzel:wght@600;700&family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261210-paste" />
+  <link rel="stylesheet" href="styles.css?v=20261211-vc" />
 </head>
 <body>
   <div class="gta-backdrop" aria-hidden="true"></div>
@@ -55,6 +55,7 @@
           <span class="live-nav-dot" id="liveNavDot"></span>
           <span>Live</span>
         </button>
+        <button type="button" class="nav-btn" data-view="vc">Vice City</button>
         <button type="button" class="nav-btn" data-view="results">
           <span>Resultados</span>
           <span class="nav-lock" id="navResultsLock" aria-label="Bloqueado">🔒</span>
@@ -356,6 +357,33 @@
         <button type="submit" class="btn-outline-sm">Cambiar stream</button>
       </form>
     </section>
+
+    <section class="vc-view hidden" id="vcView" aria-label="GTA Vice City">
+      <div class="vc-top-row">
+        <div class="vc-title-group">
+          <span class="live-pill" id="vcStatusPill">
+            <span class="live-pill-dot"></span>
+            <span id="vcStatusLabel">APAGADO</span>
+          </span>
+          <h2 class="live-heading">GTA VICE CITY</h2>
+        </div>
+        <div class="vc-actions">
+          <button type="button" class="btn-outline-sm hidden" id="vcFullscreenBtn">Pantalla completa</button>
+          <button type="button" class="btn-outline-sm hidden" id="vcCloseBtn">Cerrar juego</button>
+          <a class="btn-outline-sm" id="vcExternalLink" href="https://vc.andresdev.xyz/" target="_blank" rel="noopener">Abrir en pestaña nueva</a>
+        </div>
+      </div>
+
+      <div class="vc-shell" id="vcShell">
+        <div class="vc-launch" id="vcLaunch">
+          <img class="vc-launch-cover" src="https://vc.andresdev.xyz/cover.jpg" alt="" aria-hidden="true" loading="lazy" />
+          <div class="vc-launch-body">
+            <button type="button" class="btn-gold" id="vcStartBtn">Cargar Vice City</button>
+            <p class="meta-subtle">Se descargan los recursos del juego en el navegador. Funciona mejor en escritorio con teclado y mouse.</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <div class="modal-backdrop hidden" id="themeModal" role="dialog" aria-modal="true" aria-labelledby="themeModalTitle">
@@ -487,6 +515,6 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="stage3d.js?v=20261210-sunset"></script>
   <script src="lights.js?v=20261210-sunset"></script>
-  <script src="app.js?v=20261210-paste"></script>
+  <script src="app.js?v=20261211-vc"></script>
 </body>
 </html>
