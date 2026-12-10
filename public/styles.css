@@ -652,57 +652,6 @@ body {
   gap: 14px;
 }
 
-.recover-profile-box {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--hairline);
-}
-
-.recover-label {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-}
-
-.recover-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.recover-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--hairline);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.14s, background 0.14s;
-}
-
-.recover-chip:hover {
-  border-color: var(--gold-bright);
-  background: rgba(212, 175, 55, 0.14);
-}
-
-.recover-chip.current {
-  border-color: var(--gold-bright);
-  color: var(--gold-bright);
-}
-
-.recover-chip-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-
 /* Theme Editor Modal */
 .modal-box-wide {
   width: min(440px, 100%);
@@ -2941,4 +2890,91 @@ body {
   .cell-return {
     opacity: 0.85;
   }
+}
+
+.self-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--hairline-gold);
+}
+
+.admin-tag {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  border: 1px solid var(--hairline-gold);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.btn-discord {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #fff;
+  background: #5865f2;
+  border-radius: 999px;
+  padding: 5px 13px;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.btn-discord:hover {
+  background: #4752c4;
+}
+
+.btn-discord.hidden,
+.self-avatar.hidden,
+.admin-tag.hidden,
+.self-dot.hidden {
+  display: none;
+}
+
+.avatar-img {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid transparent;
+}
+
+.readonly-banner {
+  margin: 0 auto 14px;
+  max-width: 720px;
+  padding: 8px 16px;
+  border: 1px solid var(--hairline-gold);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.readonly-banner a {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.readonly-banner.hidden {
+  display: none;
+}
+
+body.is-readonly #addCardForm,
+body.is-readonly .toolbar-actions,
+body.is-readonly #sizeControl,
+body.is-readonly #openThemeBtn,
+body.is-readonly #reactionDock,
+body.is-readonly #liveUrlForm {
+  display: none;
+}
+
+body.is-readonly .title-input {
+  pointer-events: none;
 }

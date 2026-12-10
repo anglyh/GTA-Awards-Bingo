@@ -3,50 +3,7 @@
 
   const params = new URLSearchParams(window.location.search);
   const roomId = (params.get('sala') || 'principal').trim().toLowerCase();
-  const NAME_STORAGE_KEY = 'tga2026_bingo_name';
-  const VOTER_ID_STORAGE_KEY = 'tga2026_voter_id';
-
-  function readCookie(name) {
-    const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
-    return match ? decodeURIComponent(match[1]) : '';
-  }
-
-  function writeCookie(name, value) {
-    try {
-      document.cookie = `${name}=${encodeURIComponent(value)}; max-age=31536000; path=/; SameSite=Lax`;
-    } catch {
-      // ignore
-    }
-  }
-
-  function getOrCreateVoterId() {
-    let id = '';
-    try {
-      id = localStorage.getItem(VOTER_ID_STORAGE_KEY) || '';
-    } catch {
-      // ignore
-    }
-    if (!id) id = readCookie(VOTER_ID_STORAGE_KEY);
-    if (!id) {
-      id = 'v_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-    }
-    try {
-      localStorage.setItem(VOTER_ID_STORAGE_KEY, id);
-    } catch {
-      // ignore
-    }
-    writeCookie(VOTER_ID_STORAGE_KEY, id);
-    return id;
-  }
-
-  let localVoterId = getOrCreateVoterId();
-
-  function setLocalVoterId(nextId) {
-    if (!nextId) return;
-    localVoterId = nextId;
-    try { localStorage.setItem(VOTER_ID_STORAGE_KEY, nextId); } catch {}
-    writeCookie(VOTER_ID_STORAGE_KEY, nextId);
-  }
+  const LOGIN_REQUIRED_MSG = 'Inicia sesión con Discord para participar';
 
   // DOM
   const appRoot = document.getElementById('appRoot');
@@ -78,13 +35,12 @@
   const avatarDotsEl = document.getElementById('avatarDots');
   const statusPill = document.getElementById('statusPill');
   const selfNameDisplay = document.getElementById('selfNameDisplay');
-  const changeNameBtn = document.getElementById('changeNameBtn');
-  const nameModal = document.getElementById('nameModal');
-  const nameModalForm = document.getElementById('nameModalForm');
-  const cancelNameBtn = document.getElementById('cancelNameBtn');
-  const playerNameInput = document.getElementById('playerNameInput');
-  const recoverProfileBox = document.getElementById('recoverProfileBox');
-  const recoverProfileChips = document.getElementById('recoverProfileChips');
+  const selfAvatar = document.getElementById('selfAvatar');
+  const adminTag = document.getElementById('adminTag');
+  const loginBtn = document.getElementById('loginBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const readonlyBanner = document.getElementById('readonlyBanner');
+  const readonlyLoginLink = document.getElementById('readonlyLoginLink');
   const selfColorDot = document.getElementById('selfColorDot');
   const toggleLockBtn = document.getElementById('toggleLockBtn');
   const segBtns = document.querySelectorAll('.seg-btn');
@@ -262,7 +218,7 @@
   let rumoredGames = [];
   let rumoredLoading = true;
   let activeTab = 'pool';
-  let selfUser = { id: null, voterId: localVoterId, name: '', color: '#f3d98b' };
+  let selfUser = { id: null, voterId: null, name: '', color: '#8b8f9c', avatarUrl: null, isAdmin: false };
 
   let draggingPayload = null;
   let selectedPayload = null;
@@ -271,22 +227,74 @@
 
   const remoteCursors = new Map();
 
-  function getSavedName() {
-    try {
-      return (localStorage.getItem(NAME_STORAGE_KEY) || '').trim().slice(0, 24);
-    } catch {
-      return '';
-    }
+  function isMember() {
+    return Boolean(selfUser.voterId);
   }
 
-  function saveName(name) {
-    try {
-      if (name) localStorage.setItem(NAME_STORAGE_KEY, name);
-      else localStorage.removeItem(NAME_STORAGE_KEY);
-    } catch {
-      // ignore
-    }
+  function isAdmin() {
+    return Boolean(selfUser.voterId && selfUser.isAdmin);
   }
+
+  function emitAction(event, payload) {
+    if (!isMember()) {
+      showToast(LOGIN_REQUIRED_MSG);
+      return false;
+    }
+    socket.emit(event, payload);
+    return true;
+  }
+
+  function loginUrl() {
+    const next = window.location.pathname + window.location.search + window.location.hash;
+    return `/auth/discord/login?next=${encodeURIComponent(next)}`;
+  }
+
+  function renderAuthUI() {
+    const member = isMember();
+    document.body.classList.toggle('is-readonly', !member);
+    document.body.classList.toggle('is-admin', isAdmin());
+    selfNameDisplay.textContent = selfUser.name || 'Anónimo';
+    selfColorDot.style.background = selfUser.color || '#8b8f9c';
+    if (selfUser.avatarUrl) {
+      selfAvatar.src = selfUser.avatarUrl;
+      selfAvatar.classList.remove('hidden');
+      selfColorDot.classList.add('hidden');
+    } else {
+      selfAvatar.removeAttribute('src');
+      selfAvatar.classList.add('hidden');
+      selfColorDot.classList.remove('hidden');
+    }
+    adminTag.classList.toggle('hidden', !isAdmin());
+    loginBtn.href = loginUrl();
+    readonlyLoginLink.href = loginUrl();
+    loginBtn.classList.toggle('hidden', member);
+    logoutBtn.classList.toggle('hidden', !member);
+    readonlyBanner.classList.toggle('hidden', member);
+    boardTitleInput.readOnly = !member;
+    toggleLockBtn.classList.toggle('hidden', !isAdmin());
+  }
+
+  logoutBtn.addEventListener('click', async () => {
+    try {
+      await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } finally {
+      window.location.reload();
+    }
+  });
+
+  window.addEventListener('hashchange', () => {
+    loginBtn.href = loginUrl();
+    readonlyLoginLink.href = loginUrl();
+  });
+
+  if (params.get('login') === 'error') {
+    setTimeout(() => showToast('No se pudo iniciar sesión con Discord'), 300);
+    params.delete('login');
+    const qs = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+  }
+
+  renderAuthUI();
 
   function showToast(msg) {
     toastEl.textContent = msg;
@@ -472,7 +480,7 @@
       metacriticSlug: game.slug || null
     };
     if (Number.isInteger(targetIndex)) payload.targetIndex = targetIndex;
-    socket.emit('card:add', payload);
+    emitAction('card:add', payload);
   }
 
   // Load Metacritic Rumored & Awards
@@ -619,11 +627,7 @@
   // Socket sync
   socket.on('connect', () => {
     statusDot.classList.remove('offline');
-    socket.emit('room:join', {
-      roomId,
-      name: getSavedName(),
-      voterId: localVoterId
-    });
+    socket.emit('room:join', { roomId });
   });
 
   socket.on('disconnect', () => {
@@ -632,12 +636,8 @@
   });
 
   socket.on('user:self', (user) => {
-    selfUser = user;
-    selfColorDot.style.background = user.color;
-    selfNameDisplay.textContent = user.name || 'Jugador';
-    if (nameModal.classList.contains('hidden')) {
-      playerNameInput.value = user.name || '';
-    }
+    selfUser = { ...selfUser, ...user };
+    renderAuthUI();
   });
 
   socket.on('toast', ({ message } = {}) => {
@@ -725,7 +725,7 @@
     btn.addEventListener('click', () => {
       const emoji = btn.dataset.emoji;
       if (!emoji) return;
-      socket.emit('reaction:send', { emoji });
+      emitAction('reaction:send', { emoji });
     });
   });
 
@@ -834,78 +834,8 @@
   }, { passive: true });
   document.addEventListener('mouseleave', () => socket.emit('cursor:leave'));
 
-  // Intuitive "Cambiar nombre" + Profile Recovery modal
-  function renderRecoverProfiles() {
-    const profiles = (state && Array.isArray(state.knownProfiles)) ? state.knownProfiles : [];
-    if (!recoverProfileBox || !recoverProfileChips) return;
-    if (profiles.length === 0) {
-      recoverProfileBox.classList.add('hidden');
-      return;
-    }
-    recoverProfileBox.classList.remove('hidden');
-    recoverProfileChips.innerHTML = '';
-
-    profiles.forEach((p) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'recover-chip';
-      if (p.voterId === localVoterId) btn.classList.add('current');
-
-      const dot = document.createElement('span');
-      dot.className = 'recover-chip-dot';
-      dot.style.background = p.color || '#f3d98b';
-      const label = document.createElement('span');
-      const vSuffix = p.votesCount > 0 ? ` (${p.votesCount})` : '';
-      label.textContent = p.voterId === localVoterId ? `${p.name}${vSuffix} · Actual` : `${p.name}${vSuffix}`;
-      btn.append(dot, label);
-
-      btn.addEventListener('click', () => {
-        setLocalVoterId(p.voterId);
-        saveName(p.name);
-        socket.emit('room:join', {
-          roomId,
-          name: p.name,
-          voterId: p.voterId
-        });
-        closeNameModal();
-        showToast(`Perfil recuperado: ${p.name}`);
-      });
-
-      recoverProfileChips.appendChild(btn);
-    });
-  }
-
-  function openNameModal() {
-    playerNameInput.value = selfUser.name || getSavedName();
-    renderRecoverProfiles();
-    nameModal.classList.remove('hidden');
-    setTimeout(() => {
-      playerNameInput.focus();
-      playerNameInput.select();
-    }, 30);
-  }
-
-  function closeNameModal() {
-    nameModal.classList.add('hidden');
-  }
-
-  changeNameBtn.addEventListener('click', openNameModal);
-  cancelNameBtn.addEventListener('click', closeNameModal);
-  nameModal.addEventListener('click', (e) => {
-    if (e.target === nameModal) closeNameModal();
-  });
-
-  nameModalForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const val = playerNameInput.value.trim().slice(0, 24);
-    saveName(val);
-    socket.emit('user:name', { name: val });
-    closeNameModal();
-    showToast(val ? `Nombre actualizado: ${val}` : 'Nombre restablecido');
-  });
-
   toggleLockBtn.addEventListener('click', () => {
-    socket.emit('awards:toggleLock');
+    emitAction('awards:toggleLock');
   });
 
   // Editable Design / Theme Modal
@@ -962,7 +892,7 @@
     const nextTheme = readThemeModalFields();
     state.theme = nextTheme;
     applyTheme(nextTheme);
-    socket.emit('board:theme', { theme: nextTheme });
+    emitAction('board:theme', { theme: nextTheme });
     closeThemeModal(false);
     showToast(`Diseño actualizado: ${nextTheme.eyebrow}`);
   });
@@ -1035,7 +965,7 @@
   }
 
   function isLiveOwner() {
-    return Boolean(state.live && state.live.ownerVoterId && state.live.ownerVoterId === localVoterId);
+    return Boolean(state.live && state.live.ownerVoterId && state.live.ownerVoterId === selfUser.voterId);
   }
 
   function getExpectedLiveTime() {
@@ -1143,7 +1073,7 @@
       releaseOwnerBtn.classList.add('hidden');
     } else {
       liveOwnerText.textContent = 'Sin anfitrión asignado';
-      claimOwnerBtn.classList.remove('hidden');
+      claimOwnerBtn.classList.toggle('hidden', !isMember());
       releaseOwnerBtn.classList.add('hidden');
     }
   }
@@ -1152,7 +1082,7 @@
   livePlayBtn.addEventListener('click', () => {
     if (!isLiveOwner()) return;
     const cur = liveReady && livePlayer ? livePlayer.getCurrentTime() : getExpectedLiveTime();
-    socket.emit('live:control', {
+    emitAction('live:control', {
       action: state.live.playing ? 'pause' : 'play',
       time: cur
     });
@@ -1161,13 +1091,13 @@
   liveBack10Btn.addEventListener('click', () => {
     if (!isLiveOwner()) return;
     const cur = liveReady && livePlayer ? livePlayer.getCurrentTime() : getExpectedLiveTime();
-    socket.emit('live:control', { action: 'seek', time: Math.max(0, cur - 10) });
+    emitAction('live:control', { action: 'seek', time: Math.max(0, cur - 10) });
   });
 
   liveFwd10Btn.addEventListener('click', () => {
     if (!isLiveOwner()) return;
     const cur = liveReady && livePlayer ? livePlayer.getCurrentTime() : getExpectedLiveTime();
-    socket.emit('live:control', { action: 'seek', time: cur + 10 });
+    emitAction('live:control', { action: 'seek', time: cur + 10 });
   });
 
   liveTimeline.addEventListener('input', () => {
@@ -1180,7 +1110,7 @@
   liveTimeline.addEventListener('change', () => {
     if (!isLiveOwner()) return;
     liveSeeking = false;
-    socket.emit('live:control', { action: 'seek', time: Number(liveTimeline.value) || 0 });
+    emitAction('live:control', { action: 'seek', time: Number(liveTimeline.value) || 0 });
   });
 
   liveUrlForm.addEventListener('submit', (e) => {
@@ -1188,13 +1118,13 @@
     if (!isLiveOwner()) return;
     const url = liveUrlInput.value.trim();
     if (!url) return;
-    socket.emit('live:control', { action: 'setVideo', videoUrl: url });
+    emitAction('live:control', { action: 'setVideo', videoUrl: url });
     liveUrlInput.value = '';
     showToast('Stream actualizado para todos');
   });
 
-  claimOwnerBtn.addEventListener('click', () => socket.emit('live:claimOwner'));
-  releaseOwnerBtn.addEventListener('click', () => socket.emit('live:releaseOwner'));
+  claimOwnerBtn.addEventListener('click', () => emitAction('live:claimOwner'));
+  releaseOwnerBtn.addEventListener('click', () => emitAction('live:releaseOwner'));
 
   // Viewer manual resync (also unlocks browser autoplay audio)
   liveSyncBtn.addEventListener('click', () => {
@@ -1248,7 +1178,7 @@
     if (isLiveOwner() && state.live.playing) {
       ownerHeartbeatTick++;
       if (ownerHeartbeatTick % 5 === 0) {
-        socket.emit('live:control', { action: 'sync', time: cur });
+        emitAction('live:control', { action: 'sync', time: cur });
       }
     } else if (!isLiveOwner() && state.live.playing) {
       const expected = getExpectedLiveTime();
@@ -1328,9 +1258,19 @@
     const participants = state.participants || [];
     avatarDotsEl.innerHTML = '';
     participants.slice(0, 6).forEach((p) => {
-      const dot = document.createElement('span');
-      dot.className = 'avatar-dot';
-      dot.style.background = p.color;
+      let dot;
+      if (p.avatarUrl) {
+        dot = document.createElement('img');
+        dot.className = 'avatar-img';
+        dot.src = p.avatarUrl;
+        dot.alt = '';
+        dot.referrerPolicy = 'no-referrer';
+        dot.style.borderColor = p.color;
+      } else {
+        dot = document.createElement('span');
+        dot.className = 'avatar-dot';
+        dot.style.background = p.color;
+      }
       dot.title = p.name;
       avatarDotsEl.appendChild(dot);
     });
@@ -1367,7 +1307,7 @@
       if (committed) return;
       committed = true;
       const val = input.value.trim();
-      if (val && val !== card.text) socket.emit('card:update', { cardId: card.id, text: val });
+      if (val && val !== card.text) emitAction('card:update', { cardId: card.id, text: val });
       else render();
     };
 
@@ -1524,10 +1464,11 @@
       delBtn.title = 'Eliminar';
       delBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        socket.emit('card:delete', { cardId: card.id });
+        emitAction('card:delete', { cardId: card.id });
       });
 
-      tile.append(scrim, titleEl, delBtn);
+      tile.append(scrim, titleEl);
+      if (isAdmin()) tile.appendChild(delBtn);
 
       tile.addEventListener('click', () => {
         selectedPayload = isSelected ? null : { kind: 'card', cardId: card.id };
@@ -1556,7 +1497,7 @@
   function applyPayloadToBoardCell(payload, targetIndex) {
     if (!payload) return;
     if (payload.kind === 'card' && payload.cardId) {
-      socket.emit('card:move', { cardId: payload.cardId, targetType: 'board', targetIndex });
+      emitAction('card:move', { cardId: payload.cardId, targetType: 'board', targetIndex });
     } else if (payload.kind === 'game' && payload.game) {
       addGameToRoom(payload.game, targetIndex);
     }
@@ -1618,7 +1559,7 @@
         returnBtn.textContent = '↩';
         returnBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          socket.emit('card:move', { cardId: cellData.id, targetType: 'pool' });
+          emitAction('card:move', { cardId: cellData.id, targetType: 'pool' });
         });
 
         cell.append(check, textEl, returnBtn);
@@ -1630,7 +1571,7 @@
             selectedPayload = null;
             return;
           }
-          socket.emit('cell:toggle', { index: i });
+          emitAction('cell:toggle', { index: i });
         });
 
         cell.addEventListener('dblclick', (e) => {
@@ -1706,7 +1647,7 @@
     for (const cat of awardsCategories) {
       const catVotes = votes[cat.id] || {};
       totalGroupVotes += Object.keys(catVotes).length;
-      if (catVotes[localVoterId]) myVoteCount++;
+      if (selfUser.voterId && catVotes[selfUser.voterId]) myVoteCount++;
     }
 
     navVotesBadge.textContent = `${myVoteCount}/${totalCats}`;
@@ -1745,7 +1686,7 @@
 
     filtered.forEach((cat) => {
       const catVotes = votes[cat.id] || {};
-      const myVote = catVotes[localVoterId];
+      const myVote = selfUser.voterId ? catVotes[selfUser.voterId] : null;
       const allCatVotes = Object.values(catVotes);
       const totalCatVotes = allCatVotes.length;
 
@@ -1907,13 +1848,15 @@
         if (locked) {
           voteBtn.disabled = true;
           voteBtn.textContent = isMyVote ? '★ Tu voto (Cerrado)' : 'Votaciones cerradas';
+        } else if (!isMember()) {
+          voteBtn.textContent = 'Entra con Discord para votar';
         } else {
           voteBtn.textContent = isMyVote ? '★ Tu voto · Quitar' : 'Votar';
         }
         voteBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (locked) return;
-          socket.emit('vote:cast', { categoryId: cat.id, nomineeId: nom.id });
+          emitAction('vote:cast', { categoryId: cat.id, nomineeId: nom.id });
         });
 
         const winnerBtn = document.createElement('button');
@@ -1923,10 +1866,11 @@
         winnerBtn.textContent = isWinner ? '🏆 Ganador (Quitar)' : '🏆 Marcar ganador';
         winnerBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          socket.emit('awards:setWinner', { categoryId: cat.id, nomineeId: nom.id });
+          emitAction('awards:setWinner', { categoryId: cat.id, nomineeId: nom.id });
         });
 
-        backActions.append(voteBtn, winnerBtn);
+        backActions.append(voteBtn);
+        if (isAdmin()) backActions.appendChild(winnerBtn);
         back.append(backContent, backActions);
 
         card.append(front, back);
@@ -2044,7 +1988,7 @@
         dot.className = 'ballot-dot';
         dot.style.background = b.color;
         const nameSpan = document.createElement('span');
-        nameSpan.textContent = b.voterId === localVoterId ? `${b.name} (Tú)` : b.name;
+        nameSpan.textContent = b.voterId === selfUser.voterId ? `${b.name} (Tú)` : b.name;
         user.append(dot, nameSpan);
 
         const right = document.createElement('div');
@@ -2202,7 +2146,7 @@
       }
     }
     if (payload && payload.kind === 'card' && payload.cardId) {
-      socket.emit('card:move', { cardId: payload.cardId, targetType: 'pool' });
+      emitAction('card:move', { cardId: payload.cardId, targetType: 'pool' });
     }
   });
 
@@ -2210,7 +2154,7 @@
     e.preventDefault();
     const text = cardInput.value.trim();
     if (!text && !pendingUploadedImageUrl) return;
-    socket.emit('card:add', {
+    emitAction('card:add', {
       text: text || 'Personalizado',
       image: pendingUploadedImageUrl || null
     });
@@ -2225,7 +2169,7 @@
     const pasted = (e.clipboardData || window.clipboardData).getData('text');
     if (pasted && pasted.includes('\n')) {
       e.preventDefault();
-      socket.emit('card:add', { text: pasted });
+      emitAction('card:add', { text: pasted });
       cardInput.value = '';
       closeSearchDropdown();
       setActiveTab('pool');
@@ -2238,18 +2182,18 @@
     if (titleTimer) clearTimeout(titleTimer);
     titleTimer = setTimeout(() => {
       const title = boardTitleInput.value.trim();
-      if (title) socket.emit('board:title', { title });
+      if (title) emitAction('board:title', { title });
     }, 350);
   });
 
   segBtns.forEach((btn) => {
-    btn.addEventListener('click', () => socket.emit('board:size', { size: Number(btn.dataset.size) }));
+    btn.addEventListener('click', () => emitAction('board:size', { size: Number(btn.dataset.size) }));
   });
 
-  autofillBtn.addEventListener('click', () => socket.emit('board:autofill'));
-  shuffleBtn.addEventListener('click', () => socket.emit('board:shuffle'));
-  clearMarksBtn.addEventListener('click', () => socket.emit('board:clearMarks'));
-  returnAllBtn.addEventListener('click', () => socket.emit('board:returnAll'));
+  autofillBtn.addEventListener('click', () => emitAction('board:autofill'));
+  shuffleBtn.addEventListener('click', () => emitAction('board:shuffle'));
+  clearMarksBtn.addEventListener('click', () => emitAction('board:clearMarks'));
+  returnAllBtn.addEventListener('click', () => emitAction('board:returnAll'));
 
   copyLinkBtn.addEventListener('click', async () => {
     try {

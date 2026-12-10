@@ -9,6 +9,7 @@ npm-debug.log
 data/backups
 data/rooms.json
 data/rooms.json.tmp
+data/*.db*
 public/uploads/custom-*
 deploy
 README.md

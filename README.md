@@ -18,9 +18,19 @@ Abre `http://localhost:3000`. Para exponerlo públicamente:
 npm run tunnel
 ```
 
+## Login con Discord
+Los usuarios entran con OAuth2 de Discord (scope `identify`). Usuarios, sesiones y salas se guardan en SQLite (`bingo.db` dentro de `STORAGE_DIR`, usando `node:sqlite`). Sin sesión la sala se ve en modo solo lectura y los cursores aparecen como `Anónimo-N`. Cerrar votaciones, marcar ganadores y borrar cartas queda solo para admins.
+
+Variables de entorno (en el VPS van en `~/workspace/gta-awards-bingo/app.env`):
+- `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI`: credenciales de la app de Discord. Sin ellas el login queda deshabilitado.
+- `ADMIN_DISCORD_IDS`: IDs de Discord de los admins, separados por coma.
+- `LEGACY_VOTER_MAP`: mapeo `voterId=discordId` separado por comas para vincular perfiles anteriores al login (se aplica una sola vez al arrancar).
+
+Para desarrollo local, registra `http://localhost:3000/auth/discord/callback` como redirect en la app de Discord.
+
 ## CI/CD
 El flujo `.github/workflows/ci-cd.yml` valida sintaxis y ejecuta pruebas de humo en cada push y PR. En cada push a `main` construye la imagen, la publica en Docker Hub (`ksprwhite/gta-awards-bingo`, tags `latest` y SHA del commit) y despliega en el VPS vía SSH con una llave restringida que solo puede ejecutar `deploy/deploy.sh`. La app queda en https://game-awards.andresdev.xyz detrás de Caddy.
 
 Secretos requeridos en GitHub: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`.
 
-En el VPS, `~/workspace/gta-awards-bingo` contiene `docker-compose.yml` y `deploy.sh` (copias de `deploy/`). Las salas (`rooms.json`) y las imágenes subidas persisten en el volumen `gta-awards-bingo_storage`. Despliegue manual o rollback: `~/workspace/gta-awards-bingo/deploy.sh <sha|latest>`.
+En el VPS, `~/workspace/gta-awards-bingo` contiene `docker-compose.yml` y `deploy.sh` (copias de `deploy/`). La base de datos (`bingo.db`) y las imágenes subidas persisten en el volumen `gta-awards-bingo_storage`. Despliegue manual o rollback: `~/workspace/gta-awards-bingo/deploy.sh <sha|latest>`.

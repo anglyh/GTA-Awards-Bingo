@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261210" />
+  <link rel="stylesheet" href="styles.css?v=20261210-auth" />
 </head>
 <body>
   <div class="gta-backdrop" aria-hidden="true"></div>
@@ -54,9 +54,12 @@
 
       <div class="topbar-right">
         <div class="user-badge-wrap">
+          <img class="self-avatar hidden" id="selfAvatar" alt="" referrerpolicy="no-referrer" />
           <span class="self-dot" id="selfColorDot"></span>
-          <span class="self-name-label" id="selfNameDisplay">Jugador</span>
-          <button type="button" class="btn-outline-sm" id="changeNameBtn">Cambiar nombre</button>
+          <span class="self-name-label" id="selfNameDisplay">Anónimo</span>
+          <span class="admin-tag hidden" id="adminTag">Admin</span>
+          <a class="btn-discord hidden" id="loginBtn" href="/auth/discord/login">Entrar con Discord</a>
+          <button type="button" class="btn-outline-sm hidden" id="logoutBtn">Salir</button>
         </div>
 
         <div class="size-inline" id="sizeControl" role="group" aria-label="Tamaño">
@@ -69,6 +72,12 @@
         <button type="button" class="btn-gold" id="copyLinkBtn">Compartir</button>
       </div>
     </header>
+
+    <div class="readonly-banner hidden" id="readonlyBanner">
+      Estás en modo solo lectura.
+      <a href="/auth/discord/login" id="readonlyLoginLink">Entra con Discord</a>
+      para votar y editar el tablero.
+    </div>
 
     <!-- VIEW 1: BINGO -->
     <main class="workspace" id="bingoView">
@@ -283,28 +292,6 @@
     </section>
   </div>
 
-  <div class="modal-backdrop hidden" id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
-    <form class="modal-box" id="nameModalForm">
-      <h3 id="nameModalTitle">Cambiar nombre</h3>
-      <input
-        id="playerNameInput"
-        class="modal-input"
-        type="text"
-        placeholder="Escribe tu nombre..."
-        maxlength="24"
-        autocomplete="off"
-      />
-      <div class="modal-actions">
-        <button type="button" class="text-action" id="cancelNameBtn">Cancelar</button>
-        <button type="submit" class="btn-gold">Guardar</button>
-      </div>
-      <div class="recover-profile-box hidden" id="recoverProfileBox">
-        <span class="recover-label">¿Ya votaste antes? Recupera tu perfil:</span>
-        <div class="recover-chips" id="recoverProfileChips"></div>
-      </div>
-    </form>
-  </div>
-
   <div class="modal-backdrop hidden" id="themeModal" role="dialog" aria-modal="true" aria-labelledby="themeModalTitle">
     <form class="modal-box modal-box-wide" id="themeModalForm">
       <h3 id="themeModalTitle">Editar diseño</h3>
@@ -411,6 +398,6 @@
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="stage3d.js?v=20261210"></script>
-  <script src="app.js?v=20261210b"></script>
+  <script src="app.js?v=20261210-auth"></script>
 </body>
 </html>

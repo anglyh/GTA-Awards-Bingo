@@ -8,11 +8,15 @@ const crypto = require('crypto');
 const AWARDS_2026 = require('./data/awards2026');
 const DEFAULT_BINGO_CARDS = require('./data/defaultCards');
 const GTA6_RADIO_STATIONS = require('./data/gta6Radio');
+const { openDatabase, createRoomStore } = require('./lib/db');
+const { createAuth } = require('./lib/auth');
+const { parseLegacyMap, migrateLegacyVoters, syncUserSnapshots } = require('./lib/legacy');
 
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 const STORAGE_DIR = process.env.STORAGE_DIR || DATA_DIR;
 const DATA_FILE = path.join(STORAGE_DIR, 'rooms.json');
+const DB_FILE = process.env.DB_FILE || path.join(STORAGE_DIR, 'bingo.db');
 const SEED_FILE = path.join(DATA_DIR, 'seed-rooms.json');
 const MIGRATION_VERSION = '2026-12-10-backup-v1';
 const DEDUP_PUK_VERSION = '2026-12-10-dedup-puk-v1';
@@ -67,6 +71,15 @@ const CURSOR_COLORS = [
   '#f87171'
 ];
 
+const ANON_COLOR = '#8b8f9c';
+
+const db = openDatabase(DB_FILE);
+const roomStore = createRoomStore(db);
+const auth = createAuth({ db, palette: CURSOR_COLORS });
+if (!auth.enabled) {
+  console.warn('Login con Discord deshabilitado: faltan DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET o DISCORD_REDIRECT_URI');
+}
+
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
@@ -84,6 +97,7 @@ const io = new Server(server, {
 // Gzip/Brotli compression for HTTP responses
 app.use(compression({ threshold: 1024 }));
 app.use(express.json({ limit: '550kb' }));
+auth.attachRoutes(app, { onLogin: handleUserLogin });
 
 // Immutable long-lived cache for uploaded & default card images
 const uploadsStaticOptions = { maxAge: '365d', immutable: true, etag: true };
@@ -131,7 +145,7 @@ function checkUploadRateLimit(ip) {
   return entry.count <= 12;
 }
 
-app.post('/api/upload', (req, res) => {
+app.post('/api/upload', auth.requireUser, (req, res) => {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     if (!checkUploadRateLimit(ip)) {
@@ -385,19 +399,26 @@ app.get('/api/awards', (_req, res) => {
   res.json({ categories: getEnrichedAwards() });
 });
 
-// --- Room Persistence (Non-blocking Async Atomic Writes) ---
-let rooms = {};
-try {
-  if (fs.existsSync(DATA_FILE)) {
-    rooms = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-    Object.values(rooms).forEach((room) => {
-      if (room && room.title === 'Bingo Cooperativo') room.title = 'BINGO';
-    });
-  }
-} catch (err) {
-  console.error('No se pudo cargar rooms.json, iniciando limpio:', err.message);
-  rooms = {};
+// --- Room Persistence (SQLite) ---
+function persistRoomsNow() {
+  roomStore.saveAll(rooms);
 }
+
+let rooms = roomStore.loadAll();
+if (Object.keys(rooms).length === 0 && fs.existsSync(DATA_FILE)) {
+  try {
+    rooms = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    persistRoomsNow();
+    fs.renameSync(DATA_FILE, `${DATA_FILE}.imported-${Date.now()}`);
+    console.log(`Salas importadas desde rooms.json a SQLite (${Object.keys(rooms).length})`);
+  } catch (err) {
+    console.error('No se pudo importar rooms.json, iniciando limpio:', err.message);
+    rooms = {};
+  }
+}
+Object.values(rooms).forEach((room) => {
+  if (room && room.title === 'Bingo Cooperativo') room.title = 'BINGO';
+});
 
 // One-time idempotent migration from seed-rooms.json (preserves existing new votes)
 try {
@@ -435,10 +456,7 @@ try {
       }
     }
     if (migratedAny) {
-      if (!fs.existsSync(STORAGE_DIR)) fs.mkdirSync(STORAGE_DIR, { recursive: true });
-      const tmp = `${DATA_FILE}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(rooms), 'utf8');
-      fs.renameSync(tmp, DATA_FILE);
+      persistRoomsNow();
       console.log(`Estado migrado desde seed-rooms.json (${MIGRATION_VERSION})`);
     }
   }
@@ -478,14 +496,21 @@ try {
     cleanedDup = true;
   }
   if (cleanedDup) {
-    if (!fs.existsSync(STORAGE_DIR)) fs.mkdirSync(STORAGE_DIR, { recursive: true });
-    const tmp = `${DATA_FILE}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(rooms), 'utf8');
-    fs.renameSync(tmp, DATA_FILE);
+    persistRoomsNow();
     console.log('Duplicado de Puk eliminado');
   }
 } catch (err) {
   console.error('Error limpiando duplicado de Puk:', err.message);
+}
+
+try {
+  const legacyMap = parseLegacyMap(process.env.LEGACY_VOTER_MAP);
+  if (migrateLegacyVoters(rooms, legacyMap, (u) => auth.ensureUser(u))) {
+    persistRoomsNow();
+    console.log(`Perfiles antiguos vinculados a cuentas de Discord (${legacyMap.size} mapeos)`);
+  }
+} catch (err) {
+  console.error('Error vinculando perfiles antiguos:', err.message);
 }
 
 let saveTimer = null;
@@ -500,11 +525,7 @@ async function flushSaveAsync() {
   isSaving = true;
   savePending = false;
   try {
-    await fs.promises.mkdir(STORAGE_DIR, { recursive: true });
-    const tmpFile = `${DATA_FILE}.tmp`;
-    const payload = JSON.stringify(rooms);
-    await fs.promises.writeFile(tmpFile, payload, 'utf8');
-    await fs.promises.rename(tmpFile, DATA_FILE);
+    persistRoomsNow();
   } catch (err) {
     console.error('Error guardando estado:', err.message);
   } finally {
@@ -523,10 +544,7 @@ function scheduleSave() {
 
 function flushSaveSync() {
   try {
-    if (!fs.existsSync(STORAGE_DIR)) fs.mkdirSync(STORAGE_DIR, { recursive: true });
-    const tmpFile = `${DATA_FILE}.tmp`;
-    fs.writeFileSync(tmpFile, JSON.stringify(rooms), 'utf8');
-    fs.renameSync(tmpFile, DATA_FILE);
+    persistRoomsNow();
   } catch (err) {
     console.error('Error guardando al cerrar:', err.message);
   }
@@ -542,8 +560,7 @@ process.on('SIGTERM', () => {
 });
 
 // --- Presence & Batched Cursors (Scales to Thousands of Users) ---
-const roomPresence = new Map(); // roomId -> Map<socketId, { id, voterId, name, color }>
-const roomGuestCounter = new Map();
+const roomPresence = new Map(); // roomId -> Map<socketId, { id, voterId, name, color, avatarUrl, isAdmin, anonNumber }>
 const presenceTimers = new Map(); // roomId -> timer
 const pendingCursors = new Map(); // roomId -> Map<socketId, { id, name, color, x, y, t }>
 
@@ -552,17 +569,14 @@ function getRoomUsersMap(roomId) {
   return roomPresence.get(roomId);
 }
 
-function nextDefaultName(roomId) {
-  const next = (roomGuestCounter.get(roomId) || 0) + 1;
-  roomGuestCounter.set(roomId, next);
-  return `Jugador ${next}`;
-}
-
-function pickColor(roomId) {
-  const usersMap = getRoomUsersMap(roomId);
-  const used = new Set([...usersMap.values()].map((u) => u.color));
-  const available = CURSOR_COLORS.find((c) => !used.has(c));
-  return available || CURSOR_COLORS[usersMap.size % CURSOR_COLORS.length];
+function nextAnonNumber(roomId) {
+  const used = new Set();
+  for (const u of getRoomUsersMap(roomId).values()) {
+    if (u.anonNumber) used.add(u.anonNumber);
+  }
+  let n = 1;
+  while (used.has(n)) n++;
+  return n;
 }
 
 function getPresenceSummary(roomId) {
@@ -570,7 +584,7 @@ function getPresenceSummary(roomId) {
   if (!usersMap) return { users: 0, participants: [] };
   const byVoter = new Map();
   for (const u of usersMap.values()) {
-    byVoter.set(u.voterId || u.id, { id: u.id, name: u.name, color: u.color });
+    byVoter.set(u.voterId || u.id, { id: u.id, name: u.name, color: u.color, avatarUrl: u.avatarUrl || null });
   }
   const all = [...byVoter.values()];
   return {
@@ -781,7 +795,6 @@ function getOrCreateRoom(roomId) {
       voteHistory: [],
       winners: {},
       votingLocked: false,
-      voterProfiles: {},
       theme: { ...THEME_PRESETS.tga },
       radio: createDefaultRadio(),
       live: createDefaultLive(),
@@ -794,7 +807,6 @@ function getOrCreateRoom(roomId) {
   if (!Array.isArray(rooms[id].voteHistory)) rooms[id].voteHistory = [];
   if (!rooms[id].winners || typeof rooms[id].winners !== 'object') rooms[id].winners = {};
   if (typeof rooms[id].votingLocked !== 'boolean') rooms[id].votingLocked = false;
-  if (!rooms[id].voterProfiles || typeof rooms[id].voterProfiles !== 'object') rooms[id].voterProfiles = {};
   if (!rooms[id].theme || typeof rooms[id].theme !== 'object') rooms[id].theme = { ...THEME_PRESETS.tga };
   if (!rooms[id].live || typeof rooms[id].live !== 'object') rooms[id].live = createDefaultLive();
   if (!rooms[id].live.videoId) rooms[id].live.videoId = DEFAULT_LIVE_VIDEO_ID;
@@ -814,46 +826,6 @@ function getOrCreateRoom(roomId) {
   return rooms[id];
 }
 
-function getKnownProfiles(room) {
-  const voteCounts = new Map();
-  const votes = room.votes || {};
-  for (const catVotes of Object.values(votes)) {
-    if (!catVotes) continue;
-    for (const voterId of Object.keys(catVotes)) {
-      voteCounts.set(voterId, (voteCounts.get(voterId) || 0) + 1);
-    }
-  }
-
-  const map = new Map();
-  const profiles = room.voterProfiles || {};
-  for (const [voterId, info] of Object.entries(profiles)) {
-    if (info && info.name && !/^Jugador \d+$/i.test(info.name)) {
-      map.set(voterId, {
-        voterId,
-        name: info.name,
-        color: info.color || '#f3d98b',
-        votesCount: voteCounts.get(voterId) || 0
-      });
-    }
-  }
-  for (const catVotes of Object.values(votes)) {
-    if (!catVotes) continue;
-    for (const [voterId, v] of Object.entries(catVotes)) {
-      if (!map.has(voterId) && v && v.name) {
-        map.set(voterId, {
-          voterId,
-          name: v.name,
-          color: v.color || '#f3d98b',
-          votesCount: voteCounts.get(voterId) || 0
-        });
-      }
-    }
-  }
-  return [...map.values()]
-    .sort((a, b) => b.votesCount - a.votesCount)
-    .slice(0, 30);
-}
-
 function serializeRoomForClient(room, presence) {
   return {
     id: room.id,
@@ -868,7 +840,6 @@ function serializeRoomForClient(room, presence) {
     theme: room.theme || { ...THEME_PRESETS.tga },
     radio: room.radio || createDefaultRadio(),
     live: serializeLive(room.live),
-    knownProfiles: getKnownProfiles(room),
     users: presence.users,
     participants: presence.participants
   };
@@ -905,6 +876,20 @@ function findCard(room, cardId) {
   return null;
 }
 
+io.use((socket, next) => {
+  const row = auth.getUserFromCookieHeader(socket.handshake.headers.cookie);
+  socket.data.user = row ? { id: row.id } : null;
+  next();
+});
+
+function handleUserLogin(user) {
+  for (const roomId of syncUserSnapshots(rooms, user)) {
+    broadcastVotes(roomId);
+    const room = rooms[roomId];
+    if (room && room.live) io.to(roomId).emit('room:live', { live: serializeLive(room.live) });
+  }
+}
+
 io.on('connection', (socket) => {
   let currentRoomId = null;
   let lastCursorTs = 0;
@@ -921,7 +906,34 @@ io.on('connection', (socket) => {
     return actionCount <= 25;
   }
 
-  socket.on('room:join', ({ roomId, name, voterId } = {}) => {
+  function currentUser() {
+    const usersMap = currentRoomId && roomPresence.get(currentRoomId);
+    return (usersMap && usersMap.get(socket.id)) || null;
+  }
+
+  function onMember(event, handler) {
+    socket.on(event, (payload) => {
+      const user = currentUser();
+      if (!user) return;
+      if (!user.voterId) {
+        socket.emit('toast', { message: 'Inicia sesión con Discord para participar' });
+        return;
+      }
+      handler(payload || {}, user);
+    });
+  }
+
+  function onAdmin(event, handler) {
+    onMember(event, (payload, user) => {
+      if (!user.isAdmin) {
+        socket.emit('toast', { message: 'Solo los admins pueden hacer eso' });
+        return;
+      }
+      handler(payload, user);
+    });
+  }
+
+  socket.on('room:join', ({ roomId } = {}) => {
     const targetId = sanitizeRoomId(roomId);
     if (currentRoomId && currentRoomId !== targetId) {
       const prevMap = roomPresence.get(currentRoomId);
@@ -936,77 +948,43 @@ io.on('connection', (socket) => {
 
     const room = getOrCreateRoom(currentRoomId);
     const usersMap = getRoomUsersMap(currentRoomId);
-    const safeVoterId = typeof voterId === 'string' && voterId.trim()
-      ? voterId.trim().slice(0, 48)
-      : socket.id;
+    const account = socket.data.user ? auth.toPublicUser(auth.getUser(socket.data.user.id)) : null;
 
-    const savedProfile = room.voterProfiles[safeVoterId];
-    const cleanedName = sanitizeName(name) || (savedProfile && savedProfile.name) || nextDefaultName(currentRoomId);
-    const color = (savedProfile && savedProfile.color) || pickColor(currentRoomId);
-
-    room.voterProfiles[safeVoterId] = { name: cleanedName, color };
-    // Auto-assign first owner if none exists yet
-    if (!room.live.ownerVoterId) {
-      room.live.ownerVoterId = safeVoterId;
-      room.live.ownerName = cleanedName;
-    } else if (room.live.ownerVoterId === safeVoterId) {
-      room.live.ownerName = cleanedName;
+    let userInfo;
+    if (account) {
+      userInfo = {
+        id: socket.id,
+        voterId: account.id,
+        name: account.name,
+        color: account.color,
+        avatarUrl: account.avatarUrl,
+        isAdmin: account.isAdmin,
+        anonNumber: null
+      };
+      if (!room.live.ownerVoterId) {
+        room.live.ownerVoterId = account.id;
+        room.live.ownerName = account.name;
+        scheduleSave();
+      }
+    } else {
+      const existing = usersMap.get(socket.id);
+      const anonNumber = (existing && existing.anonNumber) || nextAnonNumber(currentRoomId);
+      userInfo = {
+        id: socket.id,
+        voterId: null,
+        name: `Anónimo-${anonNumber}`,
+        color: ANON_COLOR,
+        avatarUrl: null,
+        isAdmin: false,
+        anonNumber
+      };
     }
-    scheduleSave();
-
-    const userInfo = {
-      id: socket.id,
-      voterId: safeVoterId,
-      name: cleanedName,
-      color
-    };
     usersMap.set(socket.id, userInfo);
 
     const presence = getPresenceSummary(currentRoomId);
     socket.emit('user:self', userInfo);
     socket.emit('room:state', serializeRoomForClient(room, presence));
     schedulePresenceBroadcast(currentRoomId);
-  });
-
-  socket.on('user:name', ({ name } = {}) => {
-    if (!currentRoomId || !allowAction()) return;
-    const usersMap = getRoomUsersMap(currentRoomId);
-    const user = usersMap.get(socket.id);
-    if (!user) return;
-
-    const cleaned = sanitizeName(name);
-    const nextName = cleaned || nextDefaultName(currentRoomId);
-
-    for (const u of usersMap.values()) {
-      if (u.voterId === user.voterId) {
-        u.name = nextName;
-        io.to(u.id).emit('user:self', u);
-      }
-    }
-
-    const room = getOrCreateRoom(currentRoomId);
-    room.voterProfiles[user.voterId] = { name: nextName, color: user.color };
-    if (room.live && room.live.ownerVoterId === user.voterId) {
-      room.live.ownerName = nextName;
-      io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
-    }
-    schedulePresenceBroadcast(currentRoomId);
-
-    let votesChanged = false;
-    Object.values(room.votes).forEach((catVotes) => {
-      if (catVotes && catVotes[user.voterId]) {
-        catVotes[user.voterId].name = nextName;
-        votesChanged = true;
-      }
-    });
-    room.voteHistory.forEach((entry) => {
-      if (entry && entry.voterId === user.voterId) {
-        entry.name = nextName;
-        votesChanged = true;
-      }
-    });
-    if (votesChanged) broadcastVotes(currentRoomId);
-    else scheduleSave();
   });
 
   socket.on('cursor:move', ({ x, y } = {}) => {
@@ -1044,7 +1022,7 @@ io.on('connection', (socket) => {
     socket.to(currentRoomId).emit('cursor:remove', { id: socket.id });
   });
 
-  socket.on('vote:cast', ({ categoryId, nomineeId } = {}) => {
+  onMember('vote:cast', ({ categoryId, nomineeId } = {}) => {
     if (!currentRoomId || !allowAction()) return;
     if (typeof categoryId !== 'string' || typeof nomineeId !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
@@ -1097,14 +1075,14 @@ io.on('connection', (socket) => {
     broadcastVotes(currentRoomId);
   });
 
-  socket.on('awards:toggleLock', () => {
+  onAdmin('awards:toggleLock', () => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     room.votingLocked = !room.votingLocked;
     broadcastVotes(currentRoomId);
   });
 
-  socket.on('awards:setWinner', ({ categoryId, nomineeId } = {}) => {
+  onAdmin('awards:setWinner', ({ categoryId, nomineeId } = {}) => {
     if (!currentRoomId || !allowAction()) return;
     if (typeof categoryId !== 'string' || typeof nomineeId !== 'string') return;
     const category = AWARDS_2026.find((c) => c.id === categoryId);
@@ -1121,7 +1099,7 @@ io.on('connection', (socket) => {
     broadcastVotes(currentRoomId);
   });
 
-  socket.on('card:add', ({ text, image, releaseDate, metacriticSlug, targetIndex } = {}) => {
+  onMember('card:add', ({ text, image, releaseDate, metacriticSlug, targetIndex } = {}) => {
     if (!currentRoomId || !allowAction() || typeof text !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
     const safeImage = sanitizeImageUrl(image);
@@ -1172,7 +1150,7 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  socket.on('card:update', ({ cardId, text } = {}) => {
+  onMember('card:update', ({ cardId, text } = {}) => {
     if (!currentRoomId || !allowAction()) return;
     if (typeof cardId !== 'string' || typeof text !== 'string') return;
     const cleaned = text.trim().slice(0, 120);
@@ -1186,7 +1164,7 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  socket.on('card:delete', ({ cardId } = {}) => {
+  onAdmin('card:delete', ({ cardId } = {}) => {
     if (!currentRoomId || !allowAction() || typeof cardId !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
     const found = findCard(room, cardId);
@@ -1197,7 +1175,7 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  socket.on('card:move', ({ cardId, targetType, targetIndex } = {}) => {
+  onMember('card:move', ({ cardId, targetType, targetIndex } = {}) => {
     if (!currentRoomId || !allowAction() || typeof cardId !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
     const found = findCard(room, cardId);
@@ -1231,7 +1209,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('cell:toggle', ({ index } = {}) => {
+  onMember('cell:toggle', ({ index } = {}) => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     const idx = Number(index);
@@ -1242,7 +1220,7 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  socket.on('board:title', ({ title } = {}) => {
+  onMember('board:title', ({ title } = {}) => {
     if (!currentRoomId || !allowAction() || typeof title !== 'string') return;
     const cleaned = title.trim().slice(0, 60);
     if (!cleaned) return;
@@ -1251,7 +1229,7 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  socket.on('board:theme', ({ theme } = {}) => {
+  onMember('board:theme', ({ theme } = {}) => {
     if (!currentRoomId || !allowAction() || !theme || typeof theme !== 'object') return;
     const room = getOrCreateRoom(currentRoomId);
     room.theme = sanitizeTheme(theme);
@@ -1260,7 +1238,7 @@ io.on('connection', (socket) => {
   });
 
   // --- Shared GTA VI Radio Events ---
-  socket.on('radio:tune', ({ stationId } = {}) => {
+  onMember('radio:tune', ({ stationId } = {}) => {
     if (!currentRoomId || !allowAction() || typeof stationId !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
     const exists = room.radio.stations.some((s) => s.id === stationId);
@@ -1275,7 +1253,7 @@ io.on('connection', (socket) => {
   });
 
   // --- Owner-Controlled Synchronized Live Stream ---
-  socket.on('live:claimOwner', () => {
+  onMember('live:claimOwner', () => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     if (room.live.ownerVoterId) return; // already owned
@@ -1288,7 +1266,7 @@ io.on('connection', (socket) => {
     scheduleSave();
   });
 
-  socket.on('live:releaseOwner', () => {
+  onMember('live:releaseOwner', () => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     const usersMap = getRoomUsersMap(currentRoomId);
@@ -1300,7 +1278,7 @@ io.on('connection', (socket) => {
     scheduleSave();
   });
 
-  socket.on('live:control', ({ action, time, videoUrl } = {}) => {
+  onMember('live:control', ({ action, time, videoUrl } = {}) => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     const usersMap = getRoomUsersMap(currentRoomId);
@@ -1350,7 +1328,7 @@ io.on('connection', (socket) => {
     scheduleSave();
   });
 
-  socket.on('radio:add', ({ name, genre, url } = {}) => {
+  onMember('radio:add', ({ name, genre, url } = {}) => {
     if (!currentRoomId || !allowAction()) return;
     const cleanName = typeof name === 'string' ? name.trim().slice(0, 32) : '';
     const cleanGenre = typeof genre === 'string' ? genre.trim().slice(0, 32) : 'Custom';
@@ -1382,83 +1360,7 @@ io.on('connection', (socket) => {
     scheduleSave();
   });
 
-  // --- Owner-Controlled Synchronized Live Stream ---
-  socket.on('live:claimOwner', () => {
-    if (!currentRoomId || !allowAction()) return;
-    const room = getOrCreateRoom(currentRoomId);
-    if (room.live.ownerVoterId) return; // already owned
-    const usersMap = getRoomUsersMap(currentRoomId);
-    const user = usersMap.get(socket.id);
-    if (!user) return;
-    room.live.ownerVoterId = user.voterId;
-    room.live.ownerName = user.name;
-    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
-    scheduleSave();
-  });
-
-  socket.on('live:releaseOwner', () => {
-    if (!currentRoomId || !allowAction()) return;
-    const room = getOrCreateRoom(currentRoomId);
-    const usersMap = getRoomUsersMap(currentRoomId);
-    const user = usersMap.get(socket.id);
-    if (!user || room.live.ownerVoterId !== user.voterId) return;
-    room.live.ownerVoterId = null;
-    room.live.ownerName = null;
-    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
-    scheduleSave();
-  });
-
-  socket.on('live:control', ({ action, time, videoUrl } = {}) => {
-    if (!currentRoomId || !allowAction()) return;
-    const room = getOrCreateRoom(currentRoomId);
-    const usersMap = getRoomUsersMap(currentRoomId);
-    const user = usersMap.get(socket.id);
-    if (!user) return;
-
-    // Strictly enforce: only the room owner can control playback/seek/video
-    if (room.live.ownerVoterId !== user.voterId) {
-      socket.emit('toast', { message: `Solo el dueño (${room.live.ownerName || 'Anfitrión'}) puede controlar el Live` });
-      return;
-    }
-
-    const safeTime = Number.isFinite(Number(time)) && Number(time) >= 0 ? Number(time) : getEffectiveLiveTime(room.live);
-
-    if (action === 'play') {
-      room.live.currentTime = safeTime;
-      room.live.playing = true;
-      room.live.updatedAt = Date.now();
-    } else if (action === 'pause') {
-      room.live.currentTime = safeTime;
-      room.live.playing = false;
-      room.live.updatedAt = Date.now();
-    } else if (action === 'seek') {
-      room.live.currentTime = safeTime;
-      room.live.updatedAt = Date.now();
-    } else if (action === 'sync') {
-      room.live.currentTime = safeTime;
-      room.live.updatedAt = Date.now();
-      // Broadcast quiet sync to others only
-      socket.to(currentRoomId).emit('room:live', { live: serializeLive(room.live), quiet: true });
-      return;
-    } else if (action === 'setVideo') {
-      const nextId = extractYouTubeId(videoUrl);
-      if (!nextId) {
-        socket.emit('toast', { message: 'Link de YouTube inválido' });
-        return;
-      }
-      room.live.videoId = nextId;
-      room.live.currentTime = 0;
-      room.live.playing = false;
-      room.live.updatedAt = Date.now();
-    } else {
-      return;
-    }
-
-    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
-    scheduleSave();
-  });
-
-  socket.on('radio:delete', ({ stationId } = {}) => {
+  onMember('radio:delete', ({ stationId } = {}) => {
     if (!currentRoomId || !allowAction() || typeof stationId !== 'string') return;
     const room = getOrCreateRoom(currentRoomId);
     if (room.radio.stations.length <= 1) return;
@@ -1474,83 +1376,7 @@ io.on('connection', (socket) => {
     scheduleSave();
   });
 
-  // --- Owner-Controlled Synchronized Live Stream ---
-  socket.on('live:claimOwner', () => {
-    if (!currentRoomId || !allowAction()) return;
-    const room = getOrCreateRoom(currentRoomId);
-    if (room.live.ownerVoterId) return; // already owned
-    const usersMap = getRoomUsersMap(currentRoomId);
-    const user = usersMap.get(socket.id);
-    if (!user) return;
-    room.live.ownerVoterId = user.voterId;
-    room.live.ownerName = user.name;
-    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
-    scheduleSave();
-  });
-
-  socket.on('live:releaseOwner', () => {
-    if (!currentRoomId || !allowAction()) return;
-    const room = getOrCreateRoom(currentRoomId);
-    const usersMap = getRoomUsersMap(currentRoomId);
-    const user = usersMap.get(socket.id);
-    if (!user || room.live.ownerVoterId !== user.voterId) return;
-    room.live.ownerVoterId = null;
-    room.live.ownerName = null;
-    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
-    scheduleSave();
-  });
-
-  socket.on('live:control', ({ action, time, videoUrl } = {}) => {
-    if (!currentRoomId || !allowAction()) return;
-    const room = getOrCreateRoom(currentRoomId);
-    const usersMap = getRoomUsersMap(currentRoomId);
-    const user = usersMap.get(socket.id);
-    if (!user) return;
-
-    // Strictly enforce: only the room owner can control playback/seek/video
-    if (room.live.ownerVoterId !== user.voterId) {
-      socket.emit('toast', { message: `Solo el dueño (${room.live.ownerName || 'Anfitrión'}) puede controlar el Live` });
-      return;
-    }
-
-    const safeTime = Number.isFinite(Number(time)) && Number(time) >= 0 ? Number(time) : getEffectiveLiveTime(room.live);
-
-    if (action === 'play') {
-      room.live.currentTime = safeTime;
-      room.live.playing = true;
-      room.live.updatedAt = Date.now();
-    } else if (action === 'pause') {
-      room.live.currentTime = safeTime;
-      room.live.playing = false;
-      room.live.updatedAt = Date.now();
-    } else if (action === 'seek') {
-      room.live.currentTime = safeTime;
-      room.live.updatedAt = Date.now();
-    } else if (action === 'sync') {
-      room.live.currentTime = safeTime;
-      room.live.updatedAt = Date.now();
-      // Broadcast quiet sync to others only
-      socket.to(currentRoomId).emit('room:live', { live: serializeLive(room.live), quiet: true });
-      return;
-    } else if (action === 'setVideo') {
-      const nextId = extractYouTubeId(videoUrl);
-      if (!nextId) {
-        socket.emit('toast', { message: 'Link de YouTube inválido' });
-        return;
-      }
-      room.live.videoId = nextId;
-      room.live.currentTime = 0;
-      room.live.playing = false;
-      room.live.updatedAt = Date.now();
-    } else {
-      return;
-    }
-
-    io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live) });
-    scheduleSave();
-  });
-
-  socket.on('board:size', ({ size } = {}) => {
+  onMember('board:size', ({ size } = {}) => {
     if (!currentRoomId || !allowAction()) return;
     const nextSize = Number(size);
     if (![3, 4, 5].includes(nextSize)) return;
@@ -1572,7 +1398,7 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  socket.on('board:shuffle', () => {
+  onMember('board:shuffle', () => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     const filled = room.board.filter(Boolean);
@@ -1588,7 +1414,7 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  socket.on('board:autofill', () => {
+  onMember('board:autofill', () => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     if (room.pool.length === 0) return;
@@ -1613,7 +1439,7 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  socket.on('board:clearMarks', () => {
+  onMember('board:clearMarks', () => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     room.board.forEach((cell) => {
@@ -1622,7 +1448,7 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  socket.on('board:returnAll', () => {
+  onMember('board:returnAll', () => {
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
     let moved = false;
@@ -1653,7 +1479,7 @@ io.on('connection', (socket) => {
   ]);
   let lastReactionTs = 0;
 
-  socket.on('reaction:send', ({ emoji } = {}) => {
+  onMember('reaction:send', ({ emoji } = {}) => {
     if (!currentRoomId || typeof emoji !== 'string') return;
     if (!ALLOWED_REACTIONS.has(emoji)) return;
     const now = Date.now();

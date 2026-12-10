@@ -2,6 +2,9 @@ node_modules/
 data/backups/
 data/rooms.json
 data/rooms.json.tmp
+data/*.db
+data/*.db-shm
+data/*.db-wal
 public/uploads/custom-*
 .DS_Store
 Thumbs.db

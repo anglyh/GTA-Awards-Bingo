@@ -5,6 +5,8 @@ services:
     image: ksprwhite/gta-awards-bingo:${IMAGE_TAG:-latest}
     container_name: gta-awards-bingo
     restart: unless-stopped
+    env_file:
+      - app.env
     volumes:
       - storage:/app/storage
     networks:
