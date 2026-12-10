@@ -782,6 +782,13 @@ const THEME_PRESETS = {
     bg: '#2b2538',
     accent: '#fe74a7',
     accent2: '#2df1dd'
+  },
+  neon: {
+    preset: 'neon',
+    eyebrow: 'THE GTA AWARDS',
+    bg: '#0d0e12',
+    accent: '#ff2a85',
+    accent2: '#ff7a3d'
   }
 };
 
@@ -792,7 +799,7 @@ function sanitizeHexColor(raw, fallback) {
 }
 
 function sanitizeTheme(raw) {
-  const presetKey = raw && raw.preset === 'gta6' ? 'gta6' : 'tga';
+  const presetKey = raw && THEME_PRESETS[raw.preset] ? raw.preset : 'tga';
   const base = THEME_PRESETS[presetKey];
   const eyebrow =
     raw && typeof raw.eyebrow === 'string' && raw.eyebrow.trim()
@@ -1146,6 +1153,7 @@ io.on('connection', (socket) => {
         color: account.color,
         avatarUrl: account.avatarUrl,
         isAdmin: account.isAdmin,
+        theme: account.theme ? sanitizeTheme(account.theme) : null,
         anonNumber: null
       };
     } else {
@@ -1454,7 +1462,20 @@ io.on('connection', (socket) => {
     broadcastRoom(currentRoomId);
   });
 
-  onMember('board:theme', ({ theme } = {}) => {
+  onMember('user:theme', ({ theme } = {}, user) => {
+    if (!allowAction() || !theme || typeof theme !== 'object') return;
+    const clean = sanitizeTheme(theme);
+    auth.setUserTheme(user.voterId, clean);
+    for (const usersMap of roomPresence.values()) {
+      for (const u of usersMap.values()) {
+        if (u.voterId !== user.voterId) continue;
+        u.theme = clean;
+        io.to(u.id).emit('user:theme', { theme: clean });
+      }
+    }
+  });
+
+  onAdmin('board:theme', ({ theme } = {}) => {
     if (!currentRoomId || !allowAction() || !theme || typeof theme !== 'object') return;
     const room = getOrCreateRoom(currentRoomId);
     room.theme = sanitizeTheme(theme);

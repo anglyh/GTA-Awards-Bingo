@@ -150,6 +150,13 @@
       bg: '#2b2538',
       accent: '#fe74a7',
       accent2: '#2df1dd'
+    },
+    neon: {
+      preset: 'neon',
+      eyebrow: 'THE GTA AWARDS',
+      bg: '#0d0e12',
+      accent: '#ff2a85',
+      accent2: '#ff7a3d'
     }
   };
 
@@ -206,8 +213,15 @@
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
+  let sessionTheme = null;
+
+  function effectiveTheme() {
+    return selfUser.theme || sessionTheme || state.theme || THEME_PRESETS.tga;
+  }
+
   function applyTheme(theme) {
-    const t = { ...THEME_PRESETS[theme && theme.preset === 'gta6' ? 'gta6' : 'tga'], ...(theme || {}) };
+    const presetKey = theme && THEME_PRESETS[theme.preset] ? theme.preset : 'tga';
+    const t = { ...THEME_PRESETS[presetKey], ...(theme || {}), preset: presetKey };
     const root = document.documentElement;
     root.dataset.theme = t.preset;
     root.style.setProperty('--bg', t.bg);
@@ -221,7 +235,7 @@
     if (siteEyebrow) siteEyebrow.textContent = t.eyebrow;
     document.title = `${state.title || 'BINGO'} · ${t.eyebrow}`;
     if (radioHud) {
-      const isGta = t.preset === 'gta6';
+      const isGta = t.preset === 'gta6' || t.preset === 'neon';
       radioHud.classList.toggle('hidden', !isGta);
       if (!isGta && radioPlaying) {
         pausePersonalRadio();
@@ -714,6 +728,7 @@
   socket.on('user:self', (user) => {
     selfUser = { ...selfUser, ...user };
     renderAuthUI();
+    applyTheme(effectiveTheme());
   });
 
   socket.on('toast', ({ message } = {}) => {
@@ -735,7 +750,7 @@
       theme: nextState.theme || { ...THEME_PRESETS.tga },
       live: nextState.live ? { ...nextState.live, receivedAt: Date.now() } : state.live
     };
-    applyTheme(state.theme);
+    applyTheme(effectiveTheme());
     renderLiveUI();
     renderChat();
     applyLivePlaybackState(true);
@@ -749,7 +764,13 @@
   socket.on('room:theme', ({ theme } = {}) => {
     if (!theme) return;
     state.theme = theme;
-    applyTheme(state.theme);
+    applyTheme(effectiveTheme());
+  });
+
+  socket.on('user:theme', ({ theme } = {}) => {
+    if (!theme) return;
+    selfUser.theme = theme;
+    applyTheme(effectiveTheme());
   });
 
   socket.on('room:live', ({ live, quiet } = {}) => {
@@ -939,7 +960,7 @@
   let editingPreset = 'tga';
 
   function syncThemeModalFields(t) {
-    editingPreset = t.preset === 'gta6' ? 'gta6' : 'tga';
+    editingPreset = THEME_PRESETS[t.preset] ? t.preset : 'tga';
     presetCards.forEach((btn) => btn.classList.toggle('active', btn.dataset.preset === editingPreset));
     themeEyebrowInput.value = t.eyebrow || THEME_PRESETS[editingPreset].eyebrow;
     themeBgInput.value = t.bg || THEME_PRESETS[editingPreset].bg;
@@ -958,13 +979,13 @@
   }
 
   openThemeBtn.addEventListener('click', () => {
-    syncThemeModalFields(state.theme || THEME_PRESETS.tga);
+    syncThemeModalFields(effectiveTheme());
     themeModal.classList.remove('hidden');
   });
 
   function closeThemeModal(revert = true) {
     themeModal.classList.add('hidden');
-    if (revert) applyTheme(state.theme || THEME_PRESETS.tga);
+    if (revert) applyTheme(effectiveTheme());
   }
 
   cancelThemeBtn.addEventListener('click', () => closeThemeModal(true));
@@ -987,11 +1008,15 @@
   themeModalForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const nextTheme = readThemeModalFields();
-    state.theme = nextTheme;
+    if (isMember()) {
+      selfUser.theme = nextTheme;
+      socket.emit('user:theme', { theme: nextTheme });
+    } else {
+      sessionTheme = nextTheme;
+    }
     applyTheme(nextTheme);
-    emitAction('board:theme', { theme: nextTheme });
     closeThemeModal(false);
-    showToast(`Diseño actualizado: ${nextTheme.eyebrow}`);
+    showToast(isMember() ? 'Tu diseño quedó guardado' : 'Diseño aplicado (entra con Discord para guardarlo)');
   });
 
   // --- Personal GTA VI Radio (YouTube ryTcdiKr-Zk in loop) ---
