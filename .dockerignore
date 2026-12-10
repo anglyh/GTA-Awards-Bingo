@@ -1,0 +1,16 @@
+.git
+.github
+.claude
+.idea
+.vscode
+node_modules
+npm-debug.log
+*.log
+data/backups
+data/rooms.json
+data/rooms.json.tmp
+public/uploads/custom-*
+deploy
+README.md
+.DS_Store
+Thumbs.db

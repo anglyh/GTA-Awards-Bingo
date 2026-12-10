@@ -1,0 +1,24 @@
+name: gta-awards-bingo
+
+services:
+  app:
+    image: ksprwhite/gta-awards-bingo:${IMAGE_TAG:-latest}
+    container_name: gta-awards-bingo
+    restart: unless-stopped
+    volumes:
+      - storage:/app/storage
+    networks:
+      - proxy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  proxy:
+    name: claude-client_default
+    external: true
+
+volumes:
+  storage:

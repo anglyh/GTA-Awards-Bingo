@@ -19,4 +19,8 @@ npm run tunnel
 ```
 
 ## CI/CD
-Incluye flujo automático en `.github/workflows/ci-cd.yml` que valida sintaxis, ejecuta pruebas de humo contra el servidor real y construye la imagen Docker. Opcionalmente configura el secreto `DEPLOY_WEBHOOK_URL` en GitHub para despliegue automático en Render/Railway/Fly.io.
+El flujo `.github/workflows/ci-cd.yml` valida sintaxis y ejecuta pruebas de humo en cada push y PR. En cada push a `main` construye la imagen, la publica en Docker Hub (`ksprwhite/gta-awards-bingo`, tags `latest` y SHA del commit) y despliega en el VPS vía SSH con una llave restringida que solo puede ejecutar `deploy/deploy.sh`. La app queda en https://game-awards.andresdev.xyz detrás de Caddy.
+
+Secretos requeridos en GitHub: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`.
+
+En el VPS, `~/workspace/gta-awards-bingo` contiene `docker-compose.yml` y `deploy.sh` (copias de `deploy/`). Las salas (`rooms.json`) y las imágenes subidas persisten en el volumen `gta-awards-bingo_storage`. Despliegue manual o rollback: `~/workspace/gta-awards-bingo/deploy.sh <sha|latest>`.

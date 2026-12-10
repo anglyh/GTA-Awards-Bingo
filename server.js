@@ -11,9 +11,11 @@ const GTA6_RADIO_STATIONS = require('./data/gta6Radio');
 
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
-const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
+const STORAGE_DIR = process.env.STORAGE_DIR || DATA_DIR;
+const DATA_FILE = path.join(STORAGE_DIR, 'rooms.json');
 const AWARDS_IMG_CACHE_FILE = path.join(DATA_DIR, 'awards-images.json');
 const UPLOADS_DIR = path.join(__dirname, 'public', 'uploads');
+const CUSTOM_UPLOADS_DIR = process.env.UPLOADS_DIR || UPLOADS_DIR;
 
 const MAX_UPLOAD_BYTES = 350 * 1024; // 350 KB strict limit
 const MAX_VISIBLE_CURSORS = 30;
@@ -80,14 +82,11 @@ app.use(compression({ threshold: 1024 }));
 app.use(express.json({ limit: '550kb' }));
 
 // Immutable long-lived cache for uploaded & default card images
-app.use(
-  '/uploads',
-  express.static(UPLOADS_DIR, {
-    maxAge: '365d',
-    immutable: true,
-    etag: true
-  })
-);
+const uploadsStaticOptions = { maxAge: '365d', immutable: true, etag: true };
+app.use('/uploads', express.static(UPLOADS_DIR, uploadsStaticOptions));
+if (CUSTOM_UPLOADS_DIR !== UPLOADS_DIR) {
+  app.use('/uploads', express.static(CUSTOM_UPLOADS_DIR, uploadsStaticOptions));
+}
 
 // Static frontend assets with smart caching
 app.use(
@@ -145,12 +144,12 @@ app.post('/api/upload', (req, res) => {
     if (buf.length > MAX_UPLOAD_BYTES) {
       return res.status(413).json({ error: 'Imagen demasiado pesada (máx 350 KB)' });
     }
-    if (!fs.existsSync(UPLOADS_DIR)) {
-      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    if (!fs.existsSync(CUSTOM_UPLOADS_DIR)) {
+      fs.mkdirSync(CUSTOM_UPLOADS_DIR, { recursive: true });
     }
     const filename = `custom-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
     fs.promises
-      .writeFile(path.join(UPLOADS_DIR, filename), buf)
+      .writeFile(path.join(CUSTOM_UPLOADS_DIR, filename), buf)
       .then(() => res.json({ url: `/uploads/${filename}`, bytes: buf.length }))
       .catch((err) => {
         console.error('Error guardando upload:', err.message);
@@ -408,7 +407,7 @@ async function flushSaveAsync() {
   isSaving = true;
   savePending = false;
   try {
-    await fs.promises.mkdir(DATA_DIR, { recursive: true });
+    await fs.promises.mkdir(STORAGE_DIR, { recursive: true });
     const tmpFile = `${DATA_FILE}.tmp`;
     const payload = JSON.stringify(rooms);
     await fs.promises.writeFile(tmpFile, payload, 'utf8');
@@ -431,7 +430,7 @@ function scheduleSave() {
 
 function flushSaveSync() {
   try {
-    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    if (!fs.existsSync(STORAGE_DIR)) fs.mkdirSync(STORAGE_DIR, { recursive: true });
     const tmpFile = `${DATA_FILE}.tmp`;
     fs.writeFileSync(tmpFile, JSON.stringify(rooms), 'utf8');
     fs.renameSync(tmpFile, DATA_FILE);
