@@ -15,6 +15,8 @@ const STORAGE_DIR = process.env.STORAGE_DIR || DATA_DIR;
 const DATA_FILE = path.join(STORAGE_DIR, 'rooms.json');
 const SEED_FILE = path.join(DATA_DIR, 'seed-rooms.json');
 const MIGRATION_VERSION = '2026-12-10-backup-v1';
+const DEDUP_PUK_VERSION = '2026-12-10-dedup-puk-v1';
+const ORIGINAL_PUK_ID = 'v_q33b7e69mxh2rct0';
 const AWARDS_IMG_CACHE_FILE = path.join(DATA_DIR, 'awards-images.json');
 const UPLOADS_DIR = path.join(__dirname, 'public', 'uploads');
 const CUSTOM_UPLOADS_DIR = process.env.UPLOADS_DIR || UPLOADS_DIR;
@@ -444,6 +446,48 @@ try {
   console.error('Error aplicando seed-rooms.json:', err.message);
 }
 
+// One-time cleanup: remove any duplicate "Puk" created on the new domain, keeping ORIGINAL_PUK_ID
+try {
+  let cleanedDup = false;
+  for (const room of Object.values(rooms)) {
+    if (!room || typeof room !== 'object' || room.dedupPuk === DEDUP_PUK_VERSION) continue;
+    const dupIds = new Set();
+    if (room.voterProfiles && typeof room.voterProfiles === 'object') {
+      for (const [vid, info] of Object.entries(room.voterProfiles)) {
+        if (vid !== ORIGINAL_PUK_ID && info && typeof info.name === 'string' && info.name.trim().toLowerCase() === 'puk') {
+          dupIds.add(vid);
+          delete room.voterProfiles[vid];
+        }
+      }
+    }
+    if (room.votes && typeof room.votes === 'object') {
+      for (const catVotes of Object.values(room.votes)) {
+        if (!catVotes) continue;
+        for (const [vid, v] of Object.entries(catVotes)) {
+          if (vid !== ORIGINAL_PUK_ID && (dupIds.has(vid) || (v && typeof v.name === 'string' && v.name.trim().toLowerCase() === 'puk'))) {
+            dupIds.add(vid);
+            delete catVotes[vid];
+          }
+        }
+      }
+    }
+    if (Array.isArray(room.voteHistory) && dupIds.size > 0) {
+      room.voteHistory = room.voteHistory.filter((h) => !h || !dupIds.has(h.voterId));
+    }
+    room.dedupPuk = DEDUP_PUK_VERSION;
+    cleanedDup = true;
+  }
+  if (cleanedDup) {
+    if (!fs.existsSync(STORAGE_DIR)) fs.mkdirSync(STORAGE_DIR, { recursive: true });
+    const tmp = `${DATA_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(rooms), 'utf8');
+    fs.renameSync(tmp, DATA_FILE);
+    console.log('Duplicado de Puk eliminado');
+  }
+} catch (err) {
+  console.error('Error limpiando duplicado de Puk:', err.message);
+}
+
 let saveTimer = null;
 let isSaving = false;
 let savePending = false;
@@ -771,24 +815,43 @@ function getOrCreateRoom(roomId) {
 }
 
 function getKnownProfiles(room) {
+  const voteCounts = new Map();
+  const votes = room.votes || {};
+  for (const catVotes of Object.values(votes)) {
+    if (!catVotes) continue;
+    for (const voterId of Object.keys(catVotes)) {
+      voteCounts.set(voterId, (voteCounts.get(voterId) || 0) + 1);
+    }
+  }
+
   const map = new Map();
   const profiles = room.voterProfiles || {};
   for (const [voterId, info] of Object.entries(profiles)) {
     if (info && info.name && !/^Jugador \d+$/i.test(info.name)) {
-      map.set(voterId, { voterId, name: info.name, color: info.color || '#f3d98b' });
+      map.set(voterId, {
+        voterId,
+        name: info.name,
+        color: info.color || '#f3d98b',
+        votesCount: voteCounts.get(voterId) || 0
+      });
     }
   }
-  // Also include any voter who cast votes
-  const votes = room.votes || {};
   for (const catVotes of Object.values(votes)) {
     if (!catVotes) continue;
     for (const [voterId, v] of Object.entries(catVotes)) {
       if (!map.has(voterId) && v && v.name) {
-        map.set(voterId, { voterId, name: v.name, color: v.color || '#f3d98b' });
+        map.set(voterId, {
+          voterId,
+          name: v.name,
+          color: v.color || '#f3d98b',
+          votesCount: voteCounts.get(voterId) || 0
+        });
       }
     }
   }
-  return [...map.values()].slice(0, 30);
+  return [...map.values()]
+    .sort((a, b) => b.votesCount - a.votesCount)
+    .slice(0, 30);
 }
 
 function serializeRoomForClient(room, presence) {

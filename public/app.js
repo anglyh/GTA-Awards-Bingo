@@ -855,7 +855,8 @@
       dot.className = 'recover-chip-dot';
       dot.style.background = p.color || '#f3d98b';
       const label = document.createElement('span');
-      label.textContent = p.voterId === localVoterId ? `${p.name} (Actual)` : p.name;
+      const vSuffix = p.votesCount > 0 ? ` (${p.votesCount})` : '';
+      label.textContent = p.voterId === localVoterId ? `${p.name}${vSuffix} · Actual` : `${p.name}${vSuffix}`;
       btn.append(dot, label);
 
       btn.addEventListener('click', () => {
