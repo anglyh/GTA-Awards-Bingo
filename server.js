@@ -1265,7 +1265,7 @@ setInterval(() => {
   }
 }, 2000).unref();
 
-// --- Live stream sync: align every viewer to the most-delayed healthy viewer ---
+// --- Live stream sync: align every viewer to the most-advanced healthy viewer ---
 const STREAM_REPORT_TTL_MS = 12000;
 const STREAM_OUTLIER_SECONDS = 15;
 const roomStreamReports = new Map(); // roomId -> Map<socketId, { offset, videoId, t }>
@@ -1288,8 +1288,8 @@ function computeStreamTarget(roomId, videoId) {
   if (offsets.length === 0) return null;
   offsets.sort((a, b) => a - b);
   const median = offsets[Math.floor(offsets.length / 2)];
-  const healthy = offsets.filter((o) => o >= median - STREAM_OUTLIER_SECONDS);
-  return healthy[0];
+  const healthy = offsets.filter((o) => o <= median + STREAM_OUTLIER_SECONDS);
+  return healthy[healthy.length - 1];
 }
 
 setInterval(() => {

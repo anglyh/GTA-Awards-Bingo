@@ -34,7 +34,7 @@ Variables de entorno (en el VPS van en `~/workspace/gta-awards-bingo/app.env`):
 
 Puntuación: 1 punto por premio acertado, 1 por cada tarjeta propia marcada en el tablero y 1 por cada 👍 que reciben tus tarjetas del tablero (no cuentan los propios).
 
-El Live solo lo controlan los admins incluidos en `LIVE_CONTROLLER_IDS` (o todos los admins si no se define). Si el video es un stream en vivo, cada espectador reporta su posición y todos se alinean con el más atrasado (tolerancia 1.2 s), para que todos vean el mismo momento.
+El Live solo lo controlan los admins incluidos en `LIVE_CONTROLLER_IDS` (o todos los admins si no se define). Si el video es un stream en vivo, cada espectador reporta su posición y todos se alinean con el que va más adelante (tolerancia 1.2 s), para que todos vean el mismo momento lo más cerca posible del directo.
 
 Para desarrollo local, registra `http://localhost:3000/auth/discord/callback` como redirect en la app de Discord.
 
