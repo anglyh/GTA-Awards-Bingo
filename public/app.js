@@ -98,6 +98,7 @@
   const liveTimeReadout = document.getElementById('liveTimeReadout');
   const liveTimeline = document.getElementById('liveTimeline');
   const liveMuteBtn = document.getElementById('liveMuteBtn');
+  const liveUnmuteBtn = document.getElementById('liveUnmuteBtn');
   const liveVolume = document.getElementById('liveVolume');
   const liveFullscreenBtn = document.getElementById('liveFullscreenBtn');
   const liveChatList = document.getElementById('liveChatList');
@@ -241,6 +242,9 @@
   let liveReady = false;
   let liveLoadedVideoId = '';
   let liveMuted = false;
+  let liveAutoMuted = false;
+  let liveResumeAttempts = 0;
+  let lastLiveResumeAt = 0;
   let liveSeeking = false;
 
   function hexToRgba(hex, alpha) {
@@ -1496,6 +1500,67 @@
     return s === window.YT.PlayerState.PLAYING || s === window.YT.PlayerState.BUFFERING;
   }
 
+  function isLivePlayerStalled() {
+    if (!state.live || !state.live.playing || !liveReady || !livePlayer || typeof livePlayer.getPlayerState !== 'function') return false;
+    const s = livePlayer.getPlayerState();
+    return s !== window.YT.PlayerState.PLAYING && s !== window.YT.PlayerState.BUFFERING && s !== window.YT.PlayerState.ENDED;
+  }
+
+  function setLiveAutoMuted(on) {
+    liveAutoMuted = on;
+    liveUnmuteBtn.classList.toggle('hidden', !on);
+    liveMuteBtn.textContent = on || liveMuted ? '🔇' : '🔊';
+  }
+
+  function restoreLiveSound() {
+    if (!liveAutoMuted || !liveReady || !livePlayer) return;
+    setLiveAutoMuted(false);
+    if (liveMuted) return;
+    livePlayer.unMute();
+    livePlayer.setVolume(Number(liveVolume.value || 65));
+  }
+
+  function resumeLiveLocally() {
+    if (!liveReady || !livePlayer) return;
+    restoreLiveSound();
+    applyLivePlaybackState(true);
+    livePlayer.playVideo();
+    liveResumeAttempts = 0;
+    lastLiveResumeAt = Date.now();
+  }
+
+  function recoverLivePlayback() {
+    if (!isLivePlayerStalled()) {
+      liveResumeAttempts = 0;
+      return;
+    }
+    const now = Date.now();
+    if (now - lastLiveResumeAt < 2500) return;
+    lastLiveResumeAt = now;
+    liveResumeAttempts++;
+    if (liveResumeAttempts >= 2 && !liveAutoMuted && !livePlayer.isMuted()) {
+      livePlayer.mute();
+      setLiveAutoMuted(true);
+    }
+    livePlayer.playVideo();
+  }
+
+  function onLiveUserGesture(e) {
+    if (e && e.target instanceof Node && liveMuteBtn.contains(e.target)) return;
+    if (!liveReady || !livePlayer || (activeView !== 'live' && !livePipActive)) return;
+    restoreLiveSound();
+    if (isLivePlayerStalled()) livePlayer.playVideo();
+  }
+
+  window.addEventListener('pointerdown', onLiveUserGesture, { capture: true, passive: true });
+  window.addEventListener('keydown', onLiveUserGesture, { capture: true });
+
+  liveUnmuteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    liveMuted = false;
+    resumeLiveLocally();
+  });
+
   function setLivePip(on) {
     livePipActive = on;
     liveView.classList.toggle('is-pip', on);
@@ -1578,15 +1643,25 @@
     liveUrlForm.classList.toggle('hidden', !owner);
     liveTimeline.disabled = !owner;
 
-    livePlayBtn.textContent = l.playing ? '⏸' : '▶';
+    renderLivePlayBtn();
 
     const last = l.controllerName ? ` · último cambio: ${l.controllerName}` : '';
     liveOwnerText.textContent = owner ? `★ Controlas el Live como admin${last}` : `Controlado por los admins${last}`;
   }
 
   // Owner controls
+  function renderLivePlayBtn() {
+    const stalled = isLivePlayerStalled();
+    livePlayBtn.textContent = state.live && state.live.playing && !stalled ? '⏸' : '▶';
+    livePlayBtn.title = stalled ? 'Reanudar en tu pantalla (sigue en reproducción para todos)' : 'Reproducir / Pausar para todos';
+  }
+
   livePlayBtn.addEventListener('click', () => {
     if (!isLiveOwner()) return;
+    if (isLivePlayerStalled()) {
+      resumeLiveLocally();
+      return;
+    }
     const cur = liveReady && livePlayer ? livePlayer.getCurrentTime() : getExpectedLiveTime();
     emitAction('live:control', {
       action: state.live.playing ? 'pause' : 'play',
@@ -1734,12 +1809,18 @@
     if (liveReady && livePlayer) {
       livePlayer.unMute();
       liveMuted = false;
+      setLiveAutoMuted(false);
       liveMuteBtn.textContent = vol === 0 ? '🔇' : '🔊';
       livePlayer.setVolume(vol);
     }
   });
 
   liveMuteBtn.addEventListener('click', () => {
+    if (liveAutoMuted) {
+      liveMuted = false;
+      restoreLiveSound();
+      return;
+    }
     liveMuted = !liveMuted;
     liveMuteBtn.textContent = liveMuted ? '🔇' : '🔊';
     if (liveReady && livePlayer) {
@@ -2300,6 +2381,8 @@
   let ownerHeartbeatTick = 0;
   setInterval(() => {
     if ((activeView !== 'live' && !livePipActive) || !liveReady || !livePlayer) return;
+    recoverLivePlayback();
+    if (isLiveOwner()) renderLivePlayBtn();
     const dur = typeof livePlayer.getDuration === 'function' ? livePlayer.getDuration() || 0 : 0;
     const cur = typeof livePlayer.getCurrentTime === 'function' ? livePlayer.getCurrentTime() || 0 : getExpectedLiveTime();
 
@@ -2320,7 +2403,7 @@
       return;
     }
 
-    if (isLiveController() && state.live.playing) {
+    if (isLiveController() && state.live.playing && !isLivePlayerStalled()) {
       ownerHeartbeatTick++;
       if (ownerHeartbeatTick % 5 === 0) {
         emitAction('live:control', { action: 'sync', time: cur });
