@@ -5948,3 +5948,54 @@ body.live-expanded .tga-countdown,
     animation: none;
   }
 }
+
+.live-golive-btn {
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.live-golive-btn:hover {
+  color: #fff;
+  background: rgba(239, 68, 68, 0.3);
+  border-color: #ef4444;
+}
+
+.live-golive-btn.hidden {
+  display: none;
+}
+
+.live-time-readout.is-clickable {
+  color: #f87171;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.live-time-readout.is-clickable:hover {
+  color: #fca5a5;
+}
+
+:root[data-theme="gta6"] .live-golive-btn {
+  border-radius: 0;
+  color: var(--hud-white);
+  background: rgba(254, 116, 167, 0.16);
+  border-color: var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .live-golive-btn:hover {
+  background: rgba(254, 116, 167, 0.32);
+}
+
+:root[data-theme="gta6"] .live-time-readout.is-clickable {
+  color: var(--hud-pink);
+}

@@ -1259,6 +1259,8 @@ const STREAM_REPORT_TTL_MS = 12000;
 const STREAM_OUTLIER_SECONDS = 15;
 const roomStreamReports = new Map(); // roomId -> Map<socketId, { offset, videoId, t }>
 const roomStreamTargets = new Map(); // roomId -> { offset, videoId, sentAt }
+const roomGoLiveUntil = new Map(); // roomId -> timestamp until which reports are ignored
+const GO_LIVE_SETTLE_MS = 4000;
 
 function computeStreamTarget(roomId, videoId) {
   const reports = roomStreamReports.get(roomId);
@@ -1787,6 +1789,17 @@ io.on('connection', (socket) => {
       // Broadcast quiet sync to others only
       socket.to(currentRoomId).emit('room:live', { live: serializeLive(room.live), quiet: true });
       return;
+    } else if (action === 'goLive') {
+      const now = Date.now();
+      room.live.playing = true;
+      room.live.updatedAt = now;
+      roomStreamReports.delete(currentRoomId);
+      roomStreamTargets.delete(currentRoomId);
+      roomGoLiveUntil.set(currentRoomId, now + GO_LIVE_SETTLE_MS);
+      io.to(currentRoomId).emit('room:live', { live: serializeLive(room.live), quiet: true });
+      io.to(currentRoomId).emit('live:goLive', { videoId: room.live.videoId, by: user.name, serverNow: now });
+      scheduleSave();
+      return;
     } else if (action === 'setVideo') {
       const nextId = extractYouTubeId(videoUrl);
       if (!nextId) {
@@ -1991,6 +2004,7 @@ io.on('connection', (socket) => {
     lastStreamReportTs = now;
     const room = rooms[currentRoomId];
     if (!room || !room.live || room.live.videoId !== videoId) return;
+    if (now < (roomGoLiveUntil.get(currentRoomId) || 0)) return;
     if (!roomStreamReports.has(currentRoomId)) roomStreamReports.set(currentRoomId, new Map());
     roomStreamReports.get(currentRoomId).set(socket.id, { offset, videoId, t: now });
   });

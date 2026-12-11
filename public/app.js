@@ -93,6 +93,7 @@
   const livePlayBtn = document.getElementById('livePlayBtn');
   const liveBack10Btn = document.getElementById('liveBack10Btn');
   const liveFwd10Btn = document.getElementById('liveFwd10Btn');
+  const liveGoLiveBtn = document.getElementById('liveGoLiveBtn');
   const liveSyncBtn = document.getElementById('liveSyncBtn');
   const liveTimeReadout = document.getElementById('liveTimeReadout');
   const liveTimeline = document.getElementById('liveTimeline');
@@ -1605,6 +1606,16 @@
     emitAction('live:control', { action: 'seek', time: cur + 10 });
   });
 
+  function requestGoLive() {
+    if (!isLiveOwner() || !isLiveStreamLoaded()) return;
+    emitAction('live:control', { action: 'goLive' });
+  }
+
+  liveGoLiveBtn.addEventListener('click', requestGoLive);
+  liveTimeReadout.addEventListener('click', () => {
+    if (liveTimeReadout.classList.contains('is-clickable')) requestGoLive();
+  });
+
   liveTimeline.addEventListener('input', () => {
     if (!isLiveOwner()) return;
     liveSeeking = true;
@@ -1641,6 +1652,26 @@
     if (!Number.isFinite(offset) || typeof videoId !== 'string') return;
     noteServerTime(serverNow);
     streamTarget = { offset, videoId };
+  });
+
+  function seekToLiveEdge() {
+    if (!liveReady || !livePlayer || typeof livePlayer.getDuration !== 'function') return;
+    const edge = livePlayer.getDuration() || 0;
+    if (edge > 0) livePlayer.seekTo(edge, true);
+    livePlayer.playVideo();
+    streamTarget = null;
+    streamCooldown = STREAM_BASE_COOLDOWN;
+    streamResidualCheckAt = 0;
+    lastStreamSeekAt = Date.now();
+  }
+
+  socket.on('live:goLive', ({ videoId, by, serverNow } = {}) => {
+    noteServerTime(serverNow);
+    if (videoId !== state.live.videoId) return;
+    if (activeView === 'live' || livePipActive) seekToLiveEdge();
+    if (activeView === 'live') {
+      showToast('Todos están viendo el momento actual del directo.', { title: 'En directo', tone: 'success', sub: by ? `Por ${by}` : '' });
+    }
   });
 
   function seekStreamToTarget() {
@@ -2279,6 +2310,10 @@
       liveTimeline.value = String(Math.floor(cur));
     }
     liveTimeReadout.textContent = streaming ? '● En directo' : `${formatSeconds(cur)} / ${formatSeconds(dur)}`;
+    const canGoLive = streaming && isLiveOwner();
+    liveGoLiveBtn.classList.toggle('hidden', !canGoLive);
+    liveTimeReadout.classList.toggle('is-clickable', canGoLive);
+    liveTimeReadout.title = canGoLive ? 'Clic para llevar a todos al momento actual del directo' : '';
 
     if (streaming) {
       tickStreamSync(cur);
