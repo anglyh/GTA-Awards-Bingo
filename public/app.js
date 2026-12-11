@@ -308,7 +308,7 @@
   let rumoredGames = [];
   let rumoredLoading = true;
   let activeTab = 'pool';
-  let selfUser = { id: null, voterId: null, name: '', color: '#8b8f9c', avatarUrl: null, isAdmin: false };
+  let selfUser = { id: null, voterId: null, name: '', color: '#8b8f9c', avatarUrl: null, isAdmin: false, canControlLive: false };
 
   let draggingPayload = null;
   let selectedPayload = null;
@@ -1434,11 +1434,11 @@
   }
 
   function isLiveOwner() {
-    return isAdmin();
+    return Boolean(selfUser.voterId && selfUser.canControlLive);
   }
 
   function isLiveController() {
-    return isAdmin() && Boolean(state.live && state.live.controllerId === selfUser.voterId);
+    return isLiveOwner() && Boolean(state.live && state.live.controllerId === selfUser.voterId);
   }
 
   let serverSkewMs = 0;
@@ -1646,7 +1646,7 @@
     renderLivePlayBtn();
 
     const last = l.controllerName ? ` · último cambio: ${l.controllerName}` : '';
-    liveOwnerText.textContent = owner ? `★ Controlas el Live como admin${last}` : `Controlado por los admins${last}`;
+    liveOwnerText.textContent = owner ? `★ Controlas el Live${last}` : `Controlado por el anfitrión${last}`;
   }
 
   // Owner controls

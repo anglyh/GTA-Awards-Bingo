@@ -86,6 +86,12 @@ const SHOW_START_MS = parseEnvTime('SHOW_START') ?? Date.UTC(2026, 11, 11, 0, 30
 const LOCK_AT_MS = parseEnvTime('VOTING_DEADLINE') ?? SHOW_START_MS - 30 * 60 * 1000;
 const BOARD_LOCK_AT_MS = parseEnvTime('BOARD_DEADLINE') ?? LOCK_AT_MS;
 const OFFICIAL_LIVE_VIDEO_ID = '2BzzL39yxYU';
+const LIVE_CONTROLLER_IDS = new Set(
+  String(process.env.LIVE_CONTROLLER_IDS || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+);
 
 function isVotingFinal() {
   return Date.now() >= LOCK_AT_MS;
@@ -93,6 +99,11 @@ function isVotingFinal() {
 
 function isBoardLocked() {
   return Date.now() >= BOARD_LOCK_AT_MS;
+}
+
+function canControlLive(userId) {
+  if (!userId || !auth.isAdmin(userId)) return false;
+  return LIVE_CONTROLLER_IDS.size === 0 || LIVE_CONTROLLER_IDS.has(String(userId));
 }
 
 function isShowStarted() {
@@ -1369,6 +1380,7 @@ io.on('connection', (socket) => {
         color: account.color,
         avatarUrl: account.avatarUrl,
         isAdmin: account.isAdmin,
+        canControlLive: canControlLive(account.id),
         theme: account.theme ? sanitizeTheme(account.theme) : null,
         anonNumber: null
       };
@@ -1382,6 +1394,7 @@ io.on('connection', (socket) => {
         color: ANON_COLOR,
         avatarUrl: null,
         isAdmin: false,
+        canControlLive: false,
         anonNumber
       };
     }
@@ -1761,10 +1774,23 @@ io.on('connection', (socket) => {
   });
 
   // --- Admin-Controlled Synchronized Live ---
-  onAdmin('live:control', ({ action, time, videoUrl } = {}, user) => {
+  onMember('live:control', ({ action, time, videoUrl } = {}, user) => {
+    if (!canControlLive(user.voterId)) {
+      if (action !== 'sync') {
+        socket.emit('toast', { title: 'Live', tone: 'warn', message: 'Solo el anfitrión del Live puede controlarlo' });
+      }
+      return;
+    }
     if (!currentRoomId || !allowAction()) return;
     const room = getOrCreateRoom(currentRoomId);
-    if (action === 'sync' && room.live.controllerId && room.live.controllerId !== user.voterId) return;
+    if (
+      action === 'sync' &&
+      room.live.controllerId &&
+      room.live.controllerId !== user.voterId &&
+      canControlLive(room.live.controllerId)
+    ) {
+      return;
+    }
     if (action !== 'sync') {
       room.live.controllerId = user.voterId;
       room.live.controllerName = user.name;
