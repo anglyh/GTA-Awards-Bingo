@@ -27,7 +27,10 @@ Variables de entorno (en el VPS van en `~/workspace/gta-awards-bingo/app.env`):
 - `LEGACY_VOTER_MAP`: mapeo `voterId=discordId` separado por comas para vincular perfiles anteriores al login (se aplica una sola vez al arrancar).
 
 - `SHOW_START` (ISO, por defecto `2026-12-11T00:30:00Z`): inicio del show. A esa hora el Live cambia solo al stream oficial.
-- `VOTING_DEADLINE` (ISO, por defecto 30 minutos antes de `SHOW_START`): a esa hora se cierran las votaciones y el tablero (se pueden seguir marcando casillas y votando 👍/👎). Nadie puede reabrirlos.
+- `VOTING_DEADLINE` (ISO, por defecto 30 minutos antes de `SHOW_START`): a esa hora se cierran las votaciones. Nadie puede reabrirlas.
+- `BOARD_DEADLINE` (ISO, por defecto igual a `VOTING_DEADLINE`): a esa hora se cierra el tablero (se pueden seguir marcando casillas y votando 👍/👎).
+
+Puntuación: 1 punto por premio acertado, 1 por cada tarjeta propia marcada en el tablero y 1 por cada 👍 que reciben tus tarjetas del tablero (no cuentan los propios).
 
 El Live solo lo controlan los admins. Si el video es un stream en vivo, cada espectador reporta su posición y todos se alinean con el más atrasado (tolerancia 1.2 s), para que todos vean el mismo momento.
 

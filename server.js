@@ -83,6 +83,7 @@ function parseEnvTime(name) {
 
 const SHOW_START_MS = parseEnvTime('SHOW_START') ?? Date.UTC(2026, 11, 11, 0, 30, 0);
 const LOCK_AT_MS = parseEnvTime('VOTING_DEADLINE') ?? SHOW_START_MS - 30 * 60 * 1000;
+const BOARD_LOCK_AT_MS = parseEnvTime('BOARD_DEADLINE') ?? LOCK_AT_MS;
 const OFFICIAL_LIVE_VIDEO_ID = '2BzzL39yxYU';
 
 function isVotingFinal() {
@@ -90,7 +91,7 @@ function isVotingFinal() {
 }
 
 function isBoardLocked() {
-  return Date.now() >= LOCK_AT_MS;
+  return Date.now() >= BOARD_LOCK_AT_MS;
 }
 
 function isShowStarted() {
@@ -1037,6 +1038,7 @@ function serializeRoomForClient(room, presence) {
     votingDeadline: LOCK_AT_MS,
     ...serializeResults(room),
     boardLocked: isBoardLocked(),
+    boardDeadline: BOARD_LOCK_AT_MS,
     showStart: SHOW_START_MS,
     theme: room.theme || { ...THEME_PRESETS.tga },
     radio: room.radio || createDefaultRadio(),
@@ -1072,7 +1074,8 @@ function computeStandings(room) {
         color: (snapshot && snapshot.color) || ANON_COLOR,
         avatarUrl: (snapshot && snapshot.avatarUrl) || null,
         awards: 0,
-        cards: 0
+        cards: 0,
+        likes: 0
       });
     }
     return scores.get(userId);
@@ -1089,8 +1092,12 @@ function computeStandings(room) {
   for (const cell of room.board) {
     const placer = cell && cell.placedBy;
     if (!placer || !/^\d{5,25}$/.test(String(placer.id))) continue;
-    const entry = entryFor(String(placer.id), placer);
+    const placerId = String(placer.id);
+    const entry = entryFor(placerId, placer);
     if (cell.marked) entry.cards++;
+    for (const [raterId, value] of Object.entries(cell.ratings || {})) {
+      if (value === 1 && raterId !== placerId) entry.likes++;
+    }
   }
 
   const standings = [...scores.values()].map((entry) => {
@@ -1100,7 +1107,7 @@ function computeStandings(room) {
       name: account ? account.name : entry.name,
       color: account ? account.color : entry.color,
       avatarUrl: account ? account.avatarUrl : entry.avatarUrl,
-      total: entry.awards + entry.cards
+      total: entry.awards + entry.cards + entry.likes
     };
   });
   standings.sort((a, b) => b.total - a.total || b.awards - a.awards || a.name.localeCompare(b.name));
@@ -1856,7 +1863,7 @@ io.on('connection', (socket) => {
 
   function boardLockedFor(user, { adminAllowed = false } = {}) {
     if (!isBoardLocked() || (adminAllowed && user && user.isAdmin)) return false;
-    socket.emit('toast', { title: 'Tablero cerrado', tone: 'warn', message: 'El tablero se cerró 30 minutos antes del show' });
+    socket.emit('toast', { title: 'Tablero cerrado', tone: 'warn', message: 'El tablero ya está cerrado' });
     return true;
   }
 

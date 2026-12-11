@@ -2090,7 +2090,7 @@
 
   function boardEditBlocked() {
     if (!state.boardLocked) return false;
-    showToast('El tablero se cerró 30 minutos antes del show.', { title: 'Tablero cerrado', tone: 'warn' });
+    showToast('El tablero ya está cerrado.', { title: 'Tablero cerrado', tone: 'warn' });
     return true;
   }
 
@@ -2154,6 +2154,7 @@
 
     const totalCats = state.categoriesCount || 30;
     const maxCards = Math.max(1, ...standings.map((e) => e.cards));
+    const maxLikes = Math.max(1, ...standings.map((e) => e.likes || 0));
     const top = standings.slice(0, 3);
     const displayOrder = [1, 0, 2].filter((i) => top[i]);
     for (const idx of displayOrder) {
@@ -2192,7 +2193,11 @@
 
       const stats = document.createElement('div');
       stats.className = 'podium-stats';
-      stats.append(buildStatRow('Premios', entry.awards, totalCats), buildStatRow('Tarjetas', entry.cards, maxCards));
+      stats.append(
+        buildStatRow('Premios', entry.awards, totalCats),
+        buildStatRow('Tarjetas', entry.cards, maxCards),
+        buildStatRow('Likes', entry.likes || 0, maxLikes)
+      );
 
       card.append(head, who, points, stats);
       const base = document.createElement('div');
@@ -2214,7 +2219,7 @@
       name.textContent = entry.name;
       const breakdown = document.createElement('span');
       breakdown.className = 'standing-breakdown';
-      breakdown.textContent = `${entry.awards} premios · ${entry.cards} tarjetas`;
+      breakdown.textContent = `${entry.awards} premios · ${entry.cards} tarjetas · ${entry.likes || 0} likes`;
       const pts = document.createElement('span');
       pts.className = 'standing-points';
       pts.textContent = `${entry.total} pts`;
