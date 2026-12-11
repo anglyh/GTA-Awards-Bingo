@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Bebas+Neue&family=Cinzel:wght@600;700&family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261211-chat" />
+  <link rel="stylesheet" href="styles.css?v=20261211-announce" />
 </head>
 <body>
   <div class="gta-backdrop" aria-hidden="true"></div>
@@ -340,7 +340,7 @@
               <span class="live-chat-title">Chat</span>
               <span class="live-chat-header-right">
                 <span class="meta-subtle" id="liveChatCount"></span>
-                <button type="button" class="chat-sound-btn" id="chatSoundBtn" title="Sonido de mensajes nuevos cuando no estás en el Live" aria-pressed="true">🔔</button>
+                <button type="button" class="chat-sound-btn" id="chatSoundBtn" title="Sonidos de notificación: mensajes del chat (fuera del Live) y anuncios de ganadores" aria-pressed="true">🔔</button>
               </span>
             </div>
             <ol class="live-chat-list" id="liveChatList" aria-live="polite"></ol>
@@ -533,6 +533,22 @@
     </span>
   </button>
 
+  <div class="award-announce" id="awardAnnounce" role="alert" aria-live="assertive" aria-hidden="true">
+    <button type="button" class="award-announce-close" id="awardAnnounceClose" title="Cerrar" aria-label="Cerrar">✕</button>
+    <div class="award-announce-media" id="awardAnnounceMedia">
+      <img id="awardAnnounceImg" alt="" />
+      <span class="award-announce-trophy" aria-hidden="true">🏆</span>
+    </div>
+    <div class="award-announce-body">
+      <span class="award-announce-kicker">Y el ganador es…</span>
+      <span class="award-announce-category" id="awardAnnounceCategory"></span>
+      <strong class="award-announce-name" id="awardAnnounceName"></strong>
+      <span class="award-announce-sub" id="awardAnnounceSub"></span>
+      <span class="award-announce-result hidden" id="awardAnnounceResult"></span>
+    </div>
+    <span class="award-announce-timer" id="awardAnnounceTimer" aria-hidden="true"></span>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite">
     <div class="toast-head">
       <span class="toast-icon" id="toastIcon" aria-hidden="true"></span>
@@ -547,7 +563,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="stage3d.js?v=20261210-sunset"></script>
   <script src="lights.js?v=20261210-sunset"></script>
-  <script src="emoji-shortcodes.js?v=20261211-chat"></script>
-  <script src="app.js?v=20261211-chat"></script>
+  <script src="emoji-shortcodes.js?v=20261211-announce"></script>
+  <script src="app.js?v=20261211-announce"></script>
 </body>
 </html>

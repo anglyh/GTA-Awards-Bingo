@@ -1042,6 +1042,7 @@ function getOrCreateRoom(roomId) {
   if (!rooms[id].votes || typeof rooms[id].votes !== 'object') rooms[id].votes = {};
   if (!Array.isArray(rooms[id].voteHistory)) rooms[id].voteHistory = [];
   if (!rooms[id].winners || typeof rooms[id].winners !== 'object') rooms[id].winners = {};
+  if (!rooms[id].announcements || typeof rooms[id].announcements !== 'object') rooms[id].announcements = {};
   if (typeof rooms[id].votingLocked !== 'boolean') rooms[id].votingLocked = false;
   if (isVotingFinal()) rooms[id].votingLocked = true;
   if (!rooms[id].theme || typeof rooms[id].theme !== 'object') rooms[id].theme = { ...THEME_PRESETS.tga };
@@ -1092,6 +1093,7 @@ function serializeRoomForClient(room, presence) {
     votes: room.votes,
     voteHistory: room.voteHistory.slice(0, 60),
     winners: room.winners,
+    announcements: room.announcements || {},
     votingLocked: room.votingLocked || isVotingFinal(),
     votingFinal: isVotingFinal(),
     votingDeadline: LOCK_AT_MS,
@@ -1196,6 +1198,7 @@ function broadcastVotes(roomId) {
     votes: room.votes,
     voteHistory: room.voteHistory.slice(0, 60),
     winners: room.winners,
+    announcements: room.announcements || {},
     votingLocked: room.votingLocked || isVotingFinal(),
     votingFinal: isVotingFinal(),
     votingDeadline: LOCK_AT_MS,
@@ -1503,6 +1506,7 @@ io.on('connection', (socket) => {
     } else {
       room.winners[categoryId] = nomineeId;
     }
+    delete room.announcements[categoryId];
     if (room.resultsPublished && countWinners(room) < AWARDS_2026.length) room.resultsPublished = false;
     broadcastVotes(currentRoomId);
   });
@@ -1518,8 +1522,40 @@ io.on('connection', (socket) => {
       if (typeof nomineeId !== 'string' || !category.nominees.some((n) => n.id === nomineeId)) return;
       room.winners[categoryId] = nomineeId;
     }
+    if (room.announcements[categoryId] && room.announcements[categoryId].nomineeId !== room.winners[categoryId]) {
+      delete room.announcements[categoryId];
+    }
     if (room.resultsPublished && countWinners(room) < AWARDS_2026.length) room.resultsPublished = false;
     broadcastVotes(currentRoomId);
+  });
+
+  let lastAnnounceTs = 0;
+
+  onAdmin('awards:announceWinner', ({ categoryId, nomineeId } = {}, user) => {
+    if (!currentRoomId || !allowAction()) return;
+    if (typeof categoryId !== 'string' || typeof nomineeId !== 'string') return;
+    const category = AWARDS_2026.find((c) => c.id === categoryId);
+    if (!category) return;
+    const nominee = category.nominees.find((n) => n.id === nomineeId);
+    if (!nominee) return;
+    const now = Date.now();
+    if (now - lastAnnounceTs < 1500) return;
+    lastAnnounceTs = now;
+
+    const room = getOrCreateRoom(currentRoomId);
+    room.winners[categoryId] = nomineeId;
+    room.announcements[categoryId] = { nomineeId, ts: now, by: user.name };
+    if (room.resultsPublished && countWinners(room) < AWARDS_2026.length) room.resultsPublished = false;
+    broadcastVotes(currentRoomId);
+    io.to(currentRoomId).emit('award:announced', {
+      categoryId,
+      categoryName: category.name,
+      nomineeId,
+      nomineeName: nominee.name,
+      nomineeSubtitle: nominee.subtitle || '',
+      by: user.name,
+      ts: now
+    });
   });
 
   onAdmin('results:publish', ({ published } = {}) => {

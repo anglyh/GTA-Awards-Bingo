@@ -162,6 +162,14 @@
   const myVotesBar = document.getElementById('myVotesBar');
 
   const toastEl = document.getElementById('toast');
+  const awardAnnounce = document.getElementById('awardAnnounce');
+  const awardAnnounceClose = document.getElementById('awardAnnounceClose');
+  const awardAnnounceMedia = document.getElementById('awardAnnounceMedia');
+  const awardAnnounceImg = document.getElementById('awardAnnounceImg');
+  const awardAnnounceCategory = document.getElementById('awardAnnounceCategory');
+  const awardAnnounceName = document.getElementById('awardAnnounceName');
+  const awardAnnounceSub = document.getElementById('awardAnnounceSub');
+  const awardAnnounceResult = document.getElementById('awardAnnounceResult');
 
   const THEME_PRESETS = {
     tga: {
@@ -196,6 +204,7 @@
     votes: {},
     voteHistory: [],
     winners: {},
+    announcements: {},
     votingLocked: false,
     votingFinal: false,
     votingDeadline: null,
@@ -974,6 +983,93 @@
     applyTheme(effectiveTheme());
   });
 
+  const ANNOUNCE_VISIBLE_MS = 9000;
+  const announceQueue = [];
+  let announceTimer = null;
+  let announceShowing = false;
+
+  function playAnnounceSound() {
+    if (!chatSoundOn) return;
+    const ctx = getChatAudioCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime;
+    [[523.25, 0, 0.2], [659.25, 0.11, 0.2], [783.99, 0.22, 0.2], [1046.5, 0.33, 0.6]].forEach(([freq, delay, length]) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t + delay);
+      gain.gain.exponentialRampToValueAtTime(0.14, t + delay + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + delay + length);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t + delay);
+      osc.stop(t + delay + length + 0.05);
+    });
+  }
+
+  function describeMyPick(categoryId, winnerId, category) {
+    if (!isMember()) return null;
+    const myVote = state.votes && state.votes[categoryId] ? state.votes[categoryId][selfUser.voterId] : null;
+    if (!myVote) return { tone: 'none', text: 'No votaste en esta categoría' };
+    if (myVote.nomineeId === winnerId) return { tone: 'good', text: '✅ ¡Acertaste! +1 punto' };
+    const mine = category && (category.nominees || []).find((n) => n.id === myVote.nomineeId);
+    return { tone: 'bad', text: `❌ Votaste por ${mine ? mine.name : 'otro nominado'}` };
+  }
+
+  function showNextAnnouncement() {
+    const a = announceQueue.shift();
+    if (!a) {
+      announceShowing = false;
+      return;
+    }
+    announceShowing = true;
+    const category = awardsCategories.find((c) => c.id === a.categoryId) || null;
+    const nominee = category ? (category.nominees || []).find((n) => n.id === a.nomineeId) : null;
+    awardAnnounceCategory.textContent = (category && category.name) || a.categoryName || '';
+    awardAnnounceName.textContent = (nominee && nominee.name) || a.nomineeName || '';
+    awardAnnounceSub.textContent = (nominee && nominee.subtitle) || a.nomineeSubtitle || '';
+    const image = nominee && nominee.image;
+    awardAnnounceMedia.classList.toggle('no-image', !image);
+    if (image) awardAnnounceImg.src = image;
+    else awardAnnounceImg.removeAttribute('src');
+
+    const pick = describeMyPick(a.categoryId, a.nomineeId, category);
+    awardAnnounceResult.classList.toggle('hidden', !pick);
+    awardAnnounceResult.textContent = pick ? pick.text : '';
+    awardAnnounceResult.dataset.tone = pick ? pick.tone : '';
+
+    awardAnnounce.classList.remove('show');
+    void awardAnnounce.offsetWidth;
+    awardAnnounce.classList.add('show');
+    awardAnnounce.setAttribute('aria-hidden', 'false');
+    playAnnounceSound();
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(hideAnnouncement, ANNOUNCE_VISIBLE_MS);
+  }
+
+  function hideAnnouncement() {
+    clearTimeout(announceTimer);
+    awardAnnounce.classList.remove('show');
+    awardAnnounce.setAttribute('aria-hidden', 'true');
+    announceTimer = setTimeout(showNextAnnouncement, 450);
+  }
+
+  socket.on('award:announced', (announcement) => {
+    if (!announcement || typeof announcement.categoryId !== 'string') return;
+    announceQueue.push(announcement);
+    if (!announceShowing) showNextAnnouncement();
+  });
+
+  awardAnnounceClose.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hideAnnouncement();
+  });
+
+  awardAnnounce.addEventListener('click', () => {
+    hideAnnouncement();
+    setActiveView('awards');
+  });
+
   socket.on('toast', ({ message, title, tone } = {}) => {
     if (message) showToast(message, { title: title || 'Aviso', tone: tone || 'info' });
   });
@@ -985,6 +1081,7 @@
       votes: nextState.votes || {},
       voteHistory: Array.isArray(nextState.voteHistory) ? nextState.voteHistory : [],
       winners: nextState.winners || {},
+      announcements: nextState.announcements || {},
       votingLocked: Boolean(nextState.votingLocked),
       votingFinal: Boolean(nextState.votingFinal),
       chat: Array.isArray(nextState.chat) ? nextState.chat : [],
@@ -1101,6 +1198,7 @@
     state.votes = votes || {};
     if (Array.isArray(voteHistory)) state.voteHistory = voteHistory;
     if (winners && typeof winners === 'object') state.winners = winners;
+    if (results.announcements && typeof results.announcements === 'object') state.announcements = results.announcements;
     if (typeof votingLocked === 'boolean') state.votingLocked = votingLocked;
     if (typeof votingFinal === 'boolean') state.votingFinal = votingFinal;
     renderResults();
@@ -2674,7 +2772,8 @@
     const total = state.categoriesCount || 30;
     const done = state.winnersCount || 0;
     const published = Boolean(state.resultsPublished);
-    resultsAdminProgress.textContent = `${done} / ${total} ganadores`;
+    const announcedCount = Object.keys(state.announcements || {}).length;
+    resultsAdminProgress.textContent = `${done} / ${total} ganadores · ${announcedCount} anunciados`;
     resultsAdminHint.textContent = `Marca con ★ en el Tablero las tarjetas que se cumplieron (${state.correctCards || 0} correctas). Cada una suma 1 punto a quien la colocó.`;
     publishResultsBtn.textContent = published ? 'Ocultar resultados' : 'Publicar resultados';
     publishResultsBtn.disabled = !published && done < total;
@@ -2690,10 +2789,12 @@
       return;
     }
     const winners = state.winners || {};
+    const announcements = state.announcements || {};
     for (const cat of awardsCategories) {
-      const row = document.createElement('label');
+      const row = document.createElement('div');
       row.className = 'admin-winner-row';
       if (winners[cat.id]) row.classList.add('done');
+      if (announcements[cat.id]) row.classList.add('announced');
       const name = document.createElement('span');
       name.className = 'admin-winner-cat';
       name.textContent = cat.name;
@@ -2710,11 +2811,33 @@
         select.appendChild(opt);
       }
       select.value = winners[cat.id] || '';
+      select.setAttribute('aria-label', `Ganador de ${cat.name}`);
+
+      const announceBtn = document.createElement('button');
+      announceBtn.type = 'button';
+      announceBtn.className = 'admin-announce-btn';
+      announceBtn.textContent = announcements[cat.id] ? '📣 Re-anunciar' : '📣 Anunciar';
+      const syncAnnounceBtn = () => {
+        announceBtn.disabled = !select.value;
+        announceBtn.title = select.value ? 'Mostrar este ganador a todos con una notificación' : 'Elige un ganador primero';
+      };
+      syncAnnounceBtn();
+      announceBtn.addEventListener('click', () => {
+        if (!select.value) return;
+        emitAction('awards:announceWinner', { categoryId: cat.id, nomineeId: select.value });
+        announceBtn.blur();
+      });
+
       select.addEventListener('change', () => {
+        syncAnnounceBtn();
         emitAction('awards:assignWinner', { categoryId: cat.id, nomineeId: select.value || null });
         select.blur();
       });
-      row.append(name, select);
+
+      const controls = document.createElement('div');
+      controls.className = 'admin-winner-controls';
+      controls.append(select, announceBtn);
+      row.append(name, controls);
       resultsAdminGrid.appendChild(row);
     }
   }
@@ -3194,8 +3317,18 @@
           emitAction('awards:setWinner', { categoryId: cat.id, nomineeId: nom.id });
         });
 
+        const announceBtn = document.createElement('button');
+        announceBtn.type = 'button';
+        announceBtn.className = 'winner-btn announce-btn';
+        announceBtn.textContent = '📣 Anunciar ganador';
+        announceBtn.title = 'Marcar como ganador y avisar a todos';
+        announceBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          emitAction('awards:announceWinner', { categoryId: cat.id, nomineeId: nom.id });
+        });
+
         backActions.append(voteBtn);
-        if (isAdmin()) backActions.appendChild(winnerBtn);
+        if (isAdmin()) backActions.append(winnerBtn, announceBtn);
         back.append(backContent, backActions);
 
         card.append(front, back);

@@ -5650,3 +5650,301 @@ body.live-expanded .tga-countdown,
 :root[data-theme="gta6"] .title-input:focus {
   width: 220px;
 }
+
+.results-admin-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr));
+}
+
+.admin-winner-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.admin-winner-select {
+  max-width: 170px;
+}
+
+.admin-announce-btn {
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--gold-bright);
+  background: transparent;
+  border: 1px solid var(--hairline-gold);
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.admin-announce-btn:hover:not(:disabled) {
+  background: rgba(212, 175, 55, 0.14);
+  border-color: var(--gold-bright);
+}
+
+.admin-announce-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-winner-row.announced .admin-announce-btn {
+  color: var(--text-muted);
+  border-color: var(--hairline);
+}
+
+.admin-winner-row.announced .admin-winner-cat::after {
+  content: ' · anunciado';
+  font-size: 0.68rem;
+  color: #f87171;
+}
+
+.announce-btn:hover {
+  border-color: #ef4444;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.award-announce {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  z-index: 130;
+  width: min(560px, calc(100vw - 28px));
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  padding: 14px 44px 14px 14px;
+  overflow: hidden;
+  color: var(--text);
+  background: rgba(10, 10, 14, 0.96);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--hairline-gold);
+  border-left: 4px solid var(--gold);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(212, 175, 55, 0.18);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, -24px) scale(0.96);
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.25), visibility 0s linear 0.35s;
+}
+
+.award-announce.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0) scale(1);
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.25), visibility 0s;
+}
+
+.award-announce::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 236, 170, 0.14) 48%, transparent 66%);
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+.award-announce.show::before {
+  animation: award-announce-shine 1.4s ease-out 0.25s;
+}
+
+@keyframes award-announce-shine {
+  to { transform: translateX(100%); }
+}
+
+.award-announce-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.award-announce-close:hover {
+  color: var(--text);
+  border-color: var(--hairline-gold);
+}
+
+.award-announce-media {
+  position: relative;
+  flex-shrink: 0;
+  width: 96px;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.35), rgba(10, 10, 14, 0.9));
+  border: 1px solid var(--hairline-gold);
+}
+
+.award-announce-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.award-announce-media.no-image img {
+  display: none;
+}
+
+.award-announce-trophy {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  font-size: 1.3rem;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+}
+
+.award-announce-media.no-image .award-announce-trophy {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2.6rem;
+}
+
+.award-announce-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+.award-announce-kicker {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f87171;
+}
+
+.award-announce-category {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.award-announce-name {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--gold-bright);
+  overflow-wrap: anywhere;
+}
+
+.award-announce-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.award-announce-result {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  color: var(--text-muted);
+}
+
+.award-announce-result[data-tone='good'] {
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.award-announce-result[data-tone='bad'] {
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.award-announce-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--gold);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.award-announce.show .award-announce-timer {
+  animation: award-announce-timer 9s linear forwards;
+}
+
+@keyframes award-announce-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+:root[data-theme="gta6"] .award-announce {
+  background: linear-gradient(180deg, rgba(14, 19, 44, 0.97) 0%, rgba(10, 14, 34, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 4px solid var(--hud-pink);
+  border-radius: 0;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(254, 116, 167, 0.2);
+}
+
+:root[data-theme="gta6"] .award-announce-media,
+:root[data-theme="gta6"] .award-announce-close,
+:root[data-theme="gta6"] .award-announce-result,
+:root[data-theme="gta6"] .admin-announce-btn {
+  border-radius: 0;
+}
+
+:root[data-theme="gta6"] .award-announce-kicker {
+  color: var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .award-announce-name {
+  color: var(--hud-white);
+}
+
+:root[data-theme="gta6"] .award-announce-timer {
+  background: var(--hud-pink);
+}
+
+@media (max-width: 720px) {
+  .award-announce {
+    top: 12px;
+    gap: 12px;
+    padding: 12px 40px 12px 12px;
+  }
+
+  .award-announce-media {
+    width: 70px;
+  }
+
+  .award-announce-name {
+    font-size: 1.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .award-announce,
+  .award-announce.show {
+    transition: opacity 0.2s ease, visibility 0s;
+  }
+
+  .award-announce.show::before {
+    animation: none;
+  }
+}
