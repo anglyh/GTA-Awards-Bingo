@@ -1146,9 +1146,7 @@ function computeStandings(room) {
         name: (snapshot && snapshot.name) || 'Jugador',
         color: (snapshot && snapshot.color) || ANON_COLOR,
         avatarUrl: (snapshot && snapshot.avatarUrl) || null,
-        awards: 0,
-        cards: 0,
-        likes: 0
+        awards: 0
       });
     }
     return scores.get(userId);
@@ -1162,17 +1160,6 @@ function computeStandings(room) {
       if (winner && vote && vote.nomineeId === winner) entry.awards++;
     }
   }
-  for (const cell of room.board) {
-    const placer = cell && cell.placedBy;
-    if (!placer || !/^\d{5,25}$/.test(String(placer.id))) continue;
-    const placerId = String(placer.id);
-    const entry = entryFor(placerId, placer);
-    if (cell.marked) entry.cards++;
-    for (const [raterId, value] of Object.entries(cell.ratings || {})) {
-      if (value === 1 && raterId !== placerId) entry.likes++;
-    }
-  }
-
   const standings = [...scores.values()].map((entry) => {
     const account = auth.toPublicUser(auth.getUser(entry.userId));
     return {
@@ -1180,10 +1167,10 @@ function computeStandings(room) {
       name: account ? account.name : entry.name,
       color: account ? account.color : entry.color,
       avatarUrl: account ? account.avatarUrl : entry.avatarUrl,
-      total: entry.awards + entry.cards + entry.likes
+      total: entry.awards
     };
   });
-  standings.sort((a, b) => b.total - a.total || b.awards - a.awards || a.name.localeCompare(b.name));
+  standings.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   let rank = 0;
   standings.forEach((entry, idx) => {
     if (idx === 0 || entry.total !== standings[idx - 1].total) rank = idx + 1;

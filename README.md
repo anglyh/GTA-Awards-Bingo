@@ -32,7 +32,7 @@ Variables de entorno (en el VPS van en `~/workspace/gta-awards-bingo/app.env`):
 - `GIPHY_API_KEY`: API key de GIPHY (https://developers.giphy.com) para buscar GIFs en el chat del Live. Sin ella el botón GIF no aparece.
 - `BOARD_DEADLINE` (ISO, por defecto igual a `VOTING_DEADLINE`): a esa hora se cierra el tablero (se pueden seguir marcando casillas y votando 👍/👎).
 
-Puntuación: 1 punto por premio acertado, 1 por cada tarjeta propia marcada en el tablero y 1 por cada 👍 que reciben tus tarjetas del tablero (no cuentan los propios).
+Puntuación: 1 punto por cada premio acertado. Las tarjetas del tablero y sus 👍 no suman puntos.
 
 El Live solo lo controlan los admins incluidos en `LIVE_CONTROLLER_IDS` (o todos los admins si no se define). Si el video es un stream en vivo, cada espectador reporta su posición y todos se alinean con el que va más adelante (tolerancia 1.2 s), para que todos vean el mismo momento lo más cerca posible del directo.
 

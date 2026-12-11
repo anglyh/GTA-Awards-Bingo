@@ -2812,8 +2812,6 @@
     }
 
     const totalCats = state.categoriesCount || 30;
-    const maxCards = Math.max(1, ...standings.map((e) => e.cards));
-    const maxLikes = Math.max(1, ...standings.map((e) => e.likes || 0));
     const top = standings.slice(0, 3);
     const displayOrder = [1, 0, 2].filter((i) => top[i]);
     for (const idx of displayOrder) {
@@ -2852,11 +2850,7 @@
 
       const stats = document.createElement('div');
       stats.className = 'podium-stats';
-      stats.append(
-        buildStatRow('Premios', entry.awards, totalCats),
-        buildStatRow('Tarjetas', entry.cards, maxCards),
-        buildStatRow('Likes', entry.likes || 0, maxLikes)
-      );
+      stats.append(buildStatRow('Premios', entry.awards, totalCats));
 
       card.append(head, who, points, stats);
       const base = document.createElement('div');
@@ -2882,7 +2876,7 @@
     name.textContent = entry.name;
     const breakdown = document.createElement('span');
     breakdown.className = 'standing-breakdown';
-    breakdown.textContent = `${entry.awards} premios · ${entry.cards} tarjetas · ${entry.likes || 0} likes`;
+    breakdown.textContent = `${entry.awards} ${entry.awards === 1 ? 'premio acertado' : 'premios acertados'}`;
     const pts = document.createElement('span');
     pts.className = 'standing-points';
     pts.textContent = `${entry.total} pts`;
@@ -2899,7 +2893,7 @@
     if (list.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'results-empty';
-      empty.textContent = 'Todavía nadie suma puntos. Aparecerán aquí con el primer ganador, tarjeta acertada o like.';
+      empty.textContent = 'Todavía nadie ha votado. La clasificación aparecerá con los primeros votos.';
       liveStandingsList.appendChild(empty);
     } else {
       for (const entry of list) liveStandingsList.appendChild(buildStandingRow(entry));
@@ -2917,7 +2911,7 @@
     const published = Boolean(state.resultsPublished);
     const announcedCount = Object.keys(state.announcements || {}).length;
     resultsAdminProgress.textContent = `${done} / ${total} ganadores · ${announcedCount} anunciados`;
-    resultsAdminHint.textContent = `Marca con ★ en el Tablero las tarjetas que se cumplieron (${state.correctCards || 0} correctas). Cada una suma 1 punto a quien la colocó.`;
+    resultsAdminHint.textContent = 'Elige el ganador de cada categoría y pulsa 📣 Anunciar para avisar a todos. Cada premio acertado suma 1 punto.';
     publishResultsBtn.textContent = published ? 'Ocultar resultados' : 'Publicar resultados';
     publishResultsBtn.disabled = !published && done < total;
     publishResultsBtn.title = !published && done < total ? `Faltan ${total - done} categorías` : '';
