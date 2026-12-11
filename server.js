@@ -1198,7 +1198,8 @@ function serializeResults(room) {
     winnersCount: countWinners(room),
     categoriesCount: AWARDS_2026.length,
     correctCards: room.board.filter((c) => c && c.marked).length,
-    standings: room.resultsPublished ? computeStandings(room) : null
+    standings: room.resultsPublished ? computeStandings(room) : null,
+    liveStandings: room.resultsPublished ? null : computeStandings(room)
   };
 }
 

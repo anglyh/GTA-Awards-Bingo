@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Bebas+Neue&family=Cinzel:wght@600;700&family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261211-host" />
+  <link rel="stylesheet" href="styles.css?v=20261211-ranking" />
 </head>
 <body>
   <div class="gta-backdrop" aria-hidden="true"></div>
@@ -234,14 +234,23 @@
 
       <div class="results-locked" id="resultsLocked">
         <span class="results-lock-icon" aria-hidden="true">🔒</span>
-        <p class="results-lock-text">Los resultados se publicarán cuando los admins marquen los ganadores de todas las categorías y las tarjetas correctas del tablero.</p>
+        <p class="results-lock-text">Los resultados finales se publicarán cuando los admins marquen los ganadores de todas las categorías y las tarjetas correctas del tablero.</p>
         <span class="results-progress" id="resultsProgress">0 / 30 categorías</span>
       </div>
+
+      <section class="live-standings hidden" id="liveStandings" aria-label="Clasificación en vivo">
+        <div class="live-standings-head">
+          <h3 class="live-standings-title"><span class="live-standings-dot" aria-hidden="true"></span>Clasificación en vivo</h3>
+          <span class="live-standings-me" id="liveStandingsMe"></span>
+        </div>
+        <p class="live-standings-note">Provisional: se actualiza con cada ganador, tarjeta acertada y like.</p>
+        <ol class="standings-list" id="liveStandingsList"></ol>
+      </section>
 
       <div class="results-published hidden" id="resultsPublished">
         <div class="podium" id="podium"></div>
         <ol class="standings-list" id="standingsList"></ol>
-        <p class="results-rules">1 punto por cada categoría acertada · 1 punto por cada tarjeta correcta que colocaste en el tablero</p>
+        <p class="results-rules">1 punto por cada categoría acertada · 1 punto por cada tarjeta correcta que colocaste en el tablero · 1 punto por cada 👍 que reciben tus tarjetas</p>
       </div>
 
       <section class="results-admin hidden" id="resultsAdmin" aria-label="Panel de admin">
@@ -565,7 +574,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="stage3d.js?v=20261210-sunset"></script>
   <script src="lights.js?v=20261210-sunset"></script>
-  <script src="emoji-shortcodes.js?v=20261211-host"></script>
-  <script src="app.js?v=20261211-host"></script>
+  <script src="emoji-shortcodes.js?v=20261211-ranking"></script>
+  <script src="app.js?v=20261211-ranking"></script>
 </body>
 </html>

@@ -71,6 +71,9 @@
   const resultsProgress = document.getElementById('resultsProgress');
   const resultsPublishedEl = document.getElementById('resultsPublished');
   const podiumEl = document.getElementById('podium');
+  const liveStandingsEl = document.getElementById('liveStandings');
+  const liveStandingsList = document.getElementById('liveStandingsList');
+  const liveStandingsMe = document.getElementById('liveStandingsMe');
   const standingsListEl = document.getElementById('standingsList');
   const resultsAdmin = document.getElementById('resultsAdmin');
   const resultsAdminProgress = document.getElementById('resultsAdminProgress');
@@ -1199,6 +1202,7 @@
       state.categoriesCount = results.categoriesCount;
       state.correctCards = results.correctCards;
       state.standings = results.standings;
+      state.liveStandings = results.liveStandings;
     }
     state.votes = votes || {};
     if (Array.isArray(voteHistory)) state.voteHistory = voteHistory;
@@ -2862,25 +2866,46 @@
       podiumEl.appendChild(spot);
     }
 
-    for (const entry of standings.slice(3)) {
-      const li = document.createElement('li');
-      li.className = 'standing-row';
-      if (entry.userId === selfUser.voterId) li.classList.add('is-me');
-      const rank = document.createElement('span');
-      rank.className = 'standing-rank';
-      rank.textContent = `${entry.rank}º`;
-      const name = document.createElement('span');
-      name.className = 'standing-name';
-      name.textContent = entry.name;
-      const breakdown = document.createElement('span');
-      breakdown.className = 'standing-breakdown';
-      breakdown.textContent = `${entry.awards} premios · ${entry.cards} tarjetas · ${entry.likes || 0} likes`;
-      const pts = document.createElement('span');
-      pts.className = 'standing-points';
-      pts.textContent = `${entry.total} pts`;
-      li.append(rank, buildStandingAvatar(entry, 'standing-avatar'), name, breakdown, pts);
-      standingsListEl.appendChild(li);
+    for (const entry of standings.slice(3)) standingsListEl.appendChild(buildStandingRow(entry));
+  }
+
+  function buildStandingRow(entry) {
+    const li = document.createElement('li');
+    li.className = 'standing-row';
+    if (entry.userId === selfUser.voterId) li.classList.add('is-me');
+    if (entry.rank <= 3) li.classList.add(`top-${entry.rank}`);
+    const rank = document.createElement('span');
+    rank.className = 'standing-rank';
+    rank.textContent = `${entry.rank}º`;
+    const name = document.createElement('span');
+    name.className = 'standing-name';
+    name.textContent = entry.name;
+    const breakdown = document.createElement('span');
+    breakdown.className = 'standing-breakdown';
+    breakdown.textContent = `${entry.awards} premios · ${entry.cards} tarjetas · ${entry.likes || 0} likes`;
+    const pts = document.createElement('span');
+    pts.className = 'standing-points';
+    pts.textContent = `${entry.total} pts`;
+    li.append(rank, buildStandingAvatar(entry, 'standing-avatar'), name, breakdown, pts);
+    return li;
+  }
+
+  function renderLiveStandings() {
+    const published = Boolean(state.resultsPublished);
+    const list = Array.isArray(state.liveStandings) ? state.liveStandings : [];
+    liveStandingsEl.classList.toggle('hidden', published);
+    if (published) return;
+    liveStandingsList.replaceChildren();
+    if (list.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'results-empty';
+      empty.textContent = 'Todavía nadie suma puntos. Aparecerán aquí con el primer ganador, tarjeta acertada o like.';
+      liveStandingsList.appendChild(empty);
+    } else {
+      for (const entry of list) liveStandingsList.appendChild(buildStandingRow(entry));
     }
+    const me = selfUser.voterId ? list.find((entry) => entry.userId === selfUser.voterId) : null;
+    liveStandingsMe.textContent = me ? `Vas ${me.rank}º de ${list.length} · ${me.total} pts` : '';
   }
 
   function renderResultsAdmin() {
@@ -2969,6 +2994,7 @@
     resultsPublishedEl.classList.toggle('hidden', !published);
     resultsProgress.textContent = `${done} / ${total} categorías con ganador`;
     if (published) renderStandings(Array.isArray(state.standings) ? state.standings : []);
+    renderLiveStandings();
     renderResultsAdmin();
   }
 
