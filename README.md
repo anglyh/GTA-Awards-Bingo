@@ -28,6 +28,7 @@ Variables de entorno (en el VPS van en `~/workspace/gta-awards-bingo/app.env`):
 
 - `SHOW_START` (ISO, por defecto `2026-12-11T00:30:00Z`): inicio del show. A esa hora el Live cambia solo al stream oficial.
 - `VOTING_DEADLINE` (ISO, por defecto 30 minutos antes de `SHOW_START`): a esa hora se cierran las votaciones. Nadie puede reabrirlas.
+- `GIPHY_API_KEY`: API key de GIPHY (https://developers.giphy.com) para buscar GIFs en el chat del Live. Sin ella el botón GIF no aparece.
 - `BOARD_DEADLINE` (ISO, por defecto igual a `VOTING_DEADLINE`): a esa hora se cierra el tablero (se pueden seguir marcando casillas y votando 👍/👎).
 
 Puntuación: 1 punto por premio acertado, 1 por cada tarjeta propia marcada en el tablero y 1 por cada 👍 que reciben tus tarjetas del tablero (no cuentan los propios).

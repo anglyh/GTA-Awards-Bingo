@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Bebas+Neue&family=Cinzel:wght@600;700&family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261211-likes" />
+  <link rel="stylesheet" href="styles.css?v=20261211-chat" />
 </head>
 <body>
   <div class="gta-backdrop" aria-hidden="true"></div>
@@ -338,16 +338,37 @@
           <div class="live-chat-inner">
             <div class="live-chat-header">
               <span class="live-chat-title">Chat</span>
-              <span class="meta-subtle" id="liveChatCount"></span>
+              <span class="live-chat-header-right">
+                <span class="meta-subtle" id="liveChatCount"></span>
+                <button type="button" class="chat-sound-btn" id="chatSoundBtn" title="Sonido de mensajes nuevos cuando no estás en el Live" aria-pressed="true">🔔</button>
+              </span>
             </div>
             <ol class="live-chat-list" id="liveChatList" aria-live="polite"></ol>
             <form class="live-chat-form" id="liveChatForm" autocomplete="off">
+              <div class="chat-picker hidden" id="chatEmojiPicker" role="dialog" aria-label="Emojis">
+                <div class="chat-emoji-grid" id="chatEmojiGrid"></div>
+              </div>
+              <div class="chat-picker chat-gif-picker hidden" id="chatGifPicker" role="dialog" aria-label="GIFs">
+                <input id="chatGifSearch" class="live-chat-input" type="search" placeholder="Buscar en GIPHY..." autocomplete="off" aria-label="Buscar GIFs" />
+                <div class="chat-gif-grid" id="chatGifGrid"></div>
+                <span class="chat-gif-attribution">Powered by GIPHY</span>
+              </div>
+              <ul class="chat-picker chat-emoji-suggest hidden" id="chatEmojiSuggest" role="listbox" aria-label="Sugerencias de emojis"></ul>
+              <div class="chat-attachment hidden" id="chatAttachment">
+                <img id="chatAttachmentImg" alt="" />
+                <span class="meta-subtle">Imagen lista para enviar</span>
+                <button type="button" class="chat-attachment-remove" id="chatAttachmentRemove" title="Quitar imagen" aria-label="Quitar imagen">✕</button>
+              </div>
+              <button type="button" class="chat-tool-btn" id="chatEmojiBtn" title="Emojis" aria-label="Emojis">😊</button>
+              <button type="button" class="chat-tool-btn chat-gif-btn hidden" id="chatGifBtn" title="GIFs de GIPHY" aria-label="GIFs">GIF</button>
+              <button type="button" class="chat-tool-btn" id="chatImageBtn" title="Subir imagen (también puedes pegarla con Ctrl+V)" aria-label="Subir imagen">🖼</button>
+              <input type="file" id="chatImageInput" accept="image/*" hidden />
               <input
                 id="liveChatInput"
                 class="live-chat-input"
                 type="text"
                 maxlength="300"
-                placeholder="Escribe un mensaje..."
+                placeholder="Escribe un mensaje... (:emoji:)"
                 aria-label="Mensaje"
               />
               <button type="submit" class="btn-outline-sm">Enviar</button>
@@ -526,6 +547,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="stage3d.js?v=20261210-sunset"></script>
   <script src="lights.js?v=20261210-sunset"></script>
-  <script src="app.js?v=20261211-likes"></script>
+  <script src="emoji-shortcodes.js?v=20261211-chat"></script>
+  <script src="app.js?v=20261211-chat"></script>
 </body>
 </html>

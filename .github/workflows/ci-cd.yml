@@ -43,6 +43,7 @@ jobs:
           node --check data/gta6Radio.js
           node --check public/app.js
           node --check public/stage3d.js
+          node --check public/emoji-shortcodes.js
 
       - name: Server smoke test
         run: |

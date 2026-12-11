@@ -104,6 +104,21 @@
   const liveChatInput = document.getElementById('liveChatInput');
   const liveChatLogin = document.getElementById('liveChatLogin');
   const liveChatCount = document.getElementById('liveChatCount');
+  const liveChat = document.getElementById('liveChat');
+  const chatSoundBtn = document.getElementById('chatSoundBtn');
+  const chatEmojiBtn = document.getElementById('chatEmojiBtn');
+  const chatEmojiPicker = document.getElementById('chatEmojiPicker');
+  const chatEmojiGrid = document.getElementById('chatEmojiGrid');
+  const chatGifBtn = document.getElementById('chatGifBtn');
+  const chatGifPicker = document.getElementById('chatGifPicker');
+  const chatGifSearch = document.getElementById('chatGifSearch');
+  const chatGifGrid = document.getElementById('chatGifGrid');
+  const chatImageBtn = document.getElementById('chatImageBtn');
+  const chatImageInput = document.getElementById('chatImageInput');
+  const chatAttachment = document.getElementById('chatAttachment');
+  const chatEmojiSuggest = document.getElementById('chatEmojiSuggest');
+  const chatAttachmentImg = document.getElementById('chatAttachmentImg');
+  const chatAttachmentRemove = document.getElementById('chatAttachmentRemove');
   const liveUrlForm = document.getElementById('liveUrlForm');
   const liveUrlInput = document.getElementById('liveUrlInput');
 
@@ -185,6 +200,7 @@
     votingFinal: false,
     votingDeadline: null,
     chat: [],
+    gifsEnabled: false,
     resultsPublished: false,
     winnersCount: 0,
     categoriesCount: 30,
@@ -972,6 +988,7 @@
       votingLocked: Boolean(nextState.votingLocked),
       votingFinal: Boolean(nextState.votingFinal),
       chat: Array.isArray(nextState.chat) ? nextState.chat : [],
+      gifsEnabled: Boolean(nextState.gifsEnabled),
       boardLocked: Boolean(nextState.boardLocked),
       showStart: Number(nextState.showStart) || null,
       theme: nextState.theme || { ...THEME_PRESETS.tga },
@@ -1664,10 +1681,32 @@
     time.className = 'chat-time';
     time.textContent = formatChatTime(msg.ts);
     meta.append(name, time);
-    const text = document.createElement('p');
-    text.className = 'chat-text';
-    text.textContent = msg.text;
-    body.append(meta, text);
+    body.appendChild(meta);
+    if (msg.text) {
+      const text = document.createElement('p');
+      text.className = 'chat-text';
+      text.textContent = msg.text;
+      body.appendChild(text);
+    }
+    if (msg.image) {
+      const link = document.createElement('a');
+      link.className = 'chat-image-link';
+      link.href = msg.image;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const img = document.createElement('img');
+      img.className = 'chat-image';
+      img.src = msg.image;
+      img.alt = msg.text || 'Imagen';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('load', () => {
+        const distance = liveChatList.scrollHeight - liveChatList.scrollTop - liveChatList.clientHeight;
+        if (distance - img.offsetHeight < 80) scrollChatToBottom();
+      });
+      link.appendChild(img);
+      body.appendChild(link);
+    }
     li.appendChild(body);
 
     if (isAdmin()) {
@@ -1700,6 +1739,8 @@
     liveChatList.replaceChildren(frag);
     updateChatCount();
     scrollChatToBottom();
+    chatGifBtn.classList.toggle('hidden', !state.gifsEnabled);
+    if (!state.gifsEnabled) chatGifPicker.classList.add('hidden');
   }
 
   socket.on('chat:message', (msg) => {
@@ -1712,6 +1753,7 @@
     while (liveChatList.childElementCount > MAX_CHAT_DOM) liveChatList.firstElementChild.remove();
     updateChatCount();
     if (stick) scrollChatToBottom();
+    if (msg.userId !== selfUser.voterId && (activeView !== 'live' || document.hidden)) playChatSound();
   });
 
   socket.on('chat:deleted', ({ id } = {}) => {
@@ -1721,11 +1763,408 @@
     updateChatCount();
   });
 
+  const CHAT_SOUND_KEY = 'tga2026_chat_sound';
+  let chatSoundOn = true;
+  try {
+    chatSoundOn = localStorage.getItem(CHAT_SOUND_KEY) !== '0';
+  } catch {
+    // ignore
+  }
+  let chatAudioCtx = null;
+  let lastChatSoundAt = 0;
+
+  function renderChatSoundBtn() {
+    chatSoundBtn.textContent = chatSoundOn ? '🔔' : '🔕';
+    chatSoundBtn.setAttribute('aria-pressed', String(chatSoundOn));
+    chatSoundBtn.classList.toggle('off', !chatSoundOn);
+  }
+
+  function getChatAudioCtx() {
+    if (chatAudioCtx) return chatAudioCtx;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    chatAudioCtx = new AudioCtx();
+    return chatAudioCtx;
+  }
+
+  function unlockChatAudio() {
+    const ctx = getChatAudioCtx();
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+  }
+
+  window.addEventListener('pointerdown', unlockChatAudio, { passive: true });
+  window.addEventListener('keydown', unlockChatAudio);
+
+  function playChatSound() {
+    if (!chatSoundOn) return;
+    const now = Date.now();
+    if (now - lastChatSoundAt < 1200) return;
+    const ctx = getChatAudioCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    lastChatSoundAt = now;
+    const t = ctx.currentTime;
+    [[880, 0], [1320, 0.09]].forEach(([freq, delay]) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t + delay);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + delay + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + delay + 0.22);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t + delay);
+      osc.stop(t + delay + 0.25);
+    });
+  }
+
+  chatSoundBtn.addEventListener('click', () => {
+    chatSoundOn = !chatSoundOn;
+    try {
+      localStorage.setItem(CHAT_SOUND_KEY, chatSoundOn ? '1' : '0');
+    } catch {
+      // ignore
+    }
+    renderChatSoundBtn();
+    if (chatSoundOn) {
+      lastChatSoundAt = 0;
+      unlockChatAudio();
+      setTimeout(playChatSound, 50);
+    }
+  });
+  renderChatSoundBtn();
+
+  const CHAT_EMOJIS = [
+    '😂', '🤣', '😭', '😍', '🥵', '😎', '🤯', '😱',
+    '🤔', '🙄', '😤', '😡', '🥶', '🤡', '💀', '👀',
+    '🔥', '💯', '✨', '🎉', '🏆', '🥇', '🎮', '🕹️',
+    '👏', '🙌', '👍', '👎', '🙏', '💪', '🤝', '🫡',
+    '❤️', '💔', '💜', '🖤', '💸', '🌴', '🌅', '🚓',
+    '🍿', '🍆', '🍑', '😈', '🐐', '🗿', '🤌', '😴'
+  ];
+
+  for (const emoji of CHAT_EMOJIS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chat-emoji';
+    btn.textContent = emoji;
+    btn.addEventListener('click', () => insertChatText(emoji));
+    chatEmojiGrid.appendChild(btn);
+  }
+
+  function insertChatText(value) {
+    const start = liveChatInput.selectionStart ?? liveChatInput.value.length;
+    const end = liveChatInput.selectionEnd ?? liveChatInput.value.length;
+    const next = liveChatInput.value.slice(0, start) + value + liveChatInput.value.slice(end);
+    if (next.length > Number(liveChatInput.maxLength || 300)) return;
+    liveChatInput.value = next;
+    const caret = start + value.length;
+    liveChatInput.focus();
+    liveChatInput.setSelectionRange(caret, caret);
+  }
+
+  const EMOJI_SHORTCODES = Array.isArray(window.EMOJI_SHORTCODES) ? window.EMOJI_SHORTCODES : [];
+  const EMOJI_BY_CODE = new Map(EMOJI_SHORTCODES);
+  const MAX_EMOJI_SUGGESTIONS = 8;
+  let emojiSuggestions = [];
+  let emojiSuggestIndex = 0;
+  let emojiSuggestRange = null;
+
+  function findEmojiMatches(query) {
+    const q = query.toLowerCase();
+    const prefix = [];
+    const partial = [];
+    for (const entry of EMOJI_SHORTCODES) {
+      if (entry[0].startsWith(q)) prefix.push(entry);
+      else if (entry[0].includes(q)) partial.push(entry);
+    }
+    prefix.sort((a, b) => a[0].length - b[0].length);
+    const seen = new Set();
+    const out = [];
+    for (const entry of [...prefix, ...partial]) {
+      if (seen.has(entry[1])) continue;
+      seen.add(entry[1]);
+      out.push(entry);
+      if (out.length >= MAX_EMOJI_SUGGESTIONS) break;
+    }
+    return out;
+  }
+
+  function hideEmojiSuggest() {
+    emojiSuggestions = [];
+    emojiSuggestRange = null;
+    chatEmojiSuggest.classList.add('hidden');
+    chatEmojiSuggest.replaceChildren();
+  }
+
+  function replaceChatRange(start, end, value) {
+    const next = liveChatInput.value.slice(0, start) + value + liveChatInput.value.slice(end);
+    if (next.length > Number(liveChatInput.maxLength || 300)) return false;
+    liveChatInput.value = next;
+    const caret = start + value.length;
+    liveChatInput.setSelectionRange(caret, caret);
+    return true;
+  }
+
+  function applyEmojiSuggestion(index) {
+    const entry = emojiSuggestions[index];
+    const range = emojiSuggestRange;
+    hideEmojiSuggest();
+    if (!entry || !range) return;
+    const after = liveChatInput.value.charAt(range.end);
+    replaceChatRange(range.start, range.end, after === ' ' ? entry[1] : `${entry[1]} `);
+    liveChatInput.focus();
+  }
+
+  function renderEmojiSuggest() {
+    const frag = document.createDocumentFragment();
+    emojiSuggestions.forEach(([code, emoji], i) => {
+      const li = document.createElement('li');
+      li.className = 'chat-emoji-option';
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', String(i === emojiSuggestIndex));
+      li.classList.toggle('active', i === emojiSuggestIndex);
+      const glyph = document.createElement('span');
+      glyph.className = 'chat-emoji-option-glyph';
+      glyph.textContent = emoji;
+      const label = document.createElement('span');
+      label.className = 'chat-emoji-option-code';
+      label.textContent = `:${code}:`;
+      li.append(glyph, label);
+      li.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        applyEmojiSuggestion(i);
+      });
+      frag.appendChild(li);
+    });
+    chatEmojiSuggest.replaceChildren(frag);
+    chatEmojiSuggest.classList.remove('hidden');
+  }
+
+  function updateEmojiSuggest() {
+    const caret = liveChatInput.selectionStart;
+    if (caret == null || caret !== liveChatInput.selectionEnd) return hideEmojiSuggest();
+    const before = liveChatInput.value.slice(0, caret);
+
+    const complete = before.match(/(?:^|[\s(])(:([a-z0-9_+-]{1,32}):)$/i);
+    if (complete && EMOJI_BY_CODE.has(complete[2].toLowerCase())) {
+      replaceChatRange(caret - complete[1].length, caret, EMOJI_BY_CODE.get(complete[2].toLowerCase()));
+      return hideEmojiSuggest();
+    }
+
+    const partial = before.match(/(?:^|[\s(])(:([a-z0-9_+-]{2,32}))$/i);
+    if (!partial) return hideEmojiSuggest();
+    const matches = findEmojiMatches(partial[2]);
+    if (!matches.length) return hideEmojiSuggest();
+    chatEmojiPicker.classList.add('hidden');
+    chatGifPicker.classList.add('hidden');
+    chatEmojiBtn.classList.remove('active');
+    chatGifBtn.classList.remove('active');
+    emojiSuggestions = matches;
+    emojiSuggestIndex = 0;
+    emojiSuggestRange = { start: caret - partial[1].length, end: caret };
+    renderEmojiSuggest();
+  }
+
+  liveChatInput.addEventListener('input', updateEmojiSuggest);
+  liveChatInput.addEventListener('blur', hideEmojiSuggest);
+  liveChatInput.addEventListener('keyup', (e) => {
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) updateEmojiSuggest();
+  });
+
+  liveChatInput.addEventListener('keydown', (e) => {
+    if (!emojiSuggestions.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      emojiSuggestIndex = (emojiSuggestIndex + step + emojiSuggestions.length) % emojiSuggestions.length;
+      renderEmojiSuggest();
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault();
+      applyEmojiSuggestion(emojiSuggestIndex);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      hideEmojiSuggest();
+    }
+  });
+
+  function closeChatPickers() {
+    hideEmojiSuggest();
+    chatEmojiPicker.classList.add('hidden');
+    chatGifPicker.classList.add('hidden');
+    chatEmojiBtn.classList.remove('active');
+    chatGifBtn.classList.remove('active');
+  }
+
+  function toggleChatPicker(picker, btn) {
+    const open = picker.classList.contains('hidden');
+    closeChatPickers();
+    if (!open) return false;
+    picker.classList.remove('hidden');
+    btn.classList.add('active');
+    return true;
+  }
+
+  chatEmojiBtn.addEventListener('click', () => toggleChatPicker(chatEmojiPicker, chatEmojiBtn));
+
+  chatGifBtn.addEventListener('click', () => {
+    if (!toggleChatPicker(chatGifPicker, chatGifBtn)) return;
+    chatGifSearch.focus();
+    if (!chatGifGrid.childElementCount) loadChatGifs('');
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!liveChatForm.contains(e.target)) closeChatPickers();
+  });
+
+  liveChatForm.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeChatPickers();
+      liveChatInput.focus();
+    }
+  });
+
+  let gifSearchTimer = null;
+  let gifRequestSeq = 0;
+
+  function setGifGridMessage(text) {
+    const p = document.createElement('p');
+    p.className = 'chat-gif-message';
+    p.textContent = text;
+    chatGifGrid.replaceChildren(p);
+  }
+
+  async function loadChatGifs(query) {
+    const seq = ++gifRequestSeq;
+    setGifGridMessage('Cargando...');
+    try {
+      const resp = await fetch(`/api/gifs?q=${encodeURIComponent(query)}`);
+      const data = await resp.json().catch(() => ({}));
+      if (seq !== gifRequestSeq) return;
+      if (!resp.ok) throw new Error(data.error || 'No se pudieron cargar los GIFs');
+      const gifs = Array.isArray(data.gifs) ? data.gifs : [];
+      if (!gifs.length) {
+        setGifGridMessage('Sin resultados.');
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      for (const gif of gifs) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chat-gif';
+        btn.title = gif.title || 'GIF';
+        const img = document.createElement('img');
+        img.src = gif.preview;
+        img.alt = gif.title || 'GIF';
+        img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+        btn.appendChild(img);
+        btn.addEventListener('click', () => sendChatMessage(gif.url));
+        frag.appendChild(btn);
+      }
+      chatGifGrid.replaceChildren(frag);
+      chatGifGrid.scrollTop = 0;
+    } catch (err) {
+      if (seq === gifRequestSeq) setGifGridMessage(err.message || 'No se pudieron cargar los GIFs');
+    }
+  }
+
+  chatGifSearch.addEventListener('input', () => {
+    clearTimeout(gifSearchTimer);
+    gifSearchTimer = setTimeout(() => loadChatGifs(chatGifSearch.value.trim()), 350);
+  });
+
+  chatGifSearch.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    clearTimeout(gifSearchTimer);
+    loadChatGifs(chatGifSearch.value.trim());
+  });
+
+  let pendingChatImage = null;
+  let chatImageUploading = false;
+
+  function setChatAttachment(url) {
+    pendingChatImage = url;
+    chatAttachmentImg.src = url || '';
+    chatAttachment.classList.toggle('hidden', !url);
+  }
+
+  async function attachChatImage(extracted) {
+    if (!extracted || chatImageUploading) return;
+    chatImageUploading = true;
+    try {
+      const url = await uploadExtractedImage(extracted);
+      if (url) {
+        setChatAttachment(url);
+        showToast('Pulsa Enviar para compartirla en el chat.', { title: 'Imagen lista', tone: 'success' });
+        liveChatInput.focus();
+      }
+    } catch (err) {
+      showToast(err.message || 'No se pudo subir la imagen', { title: 'Imagen', tone: 'error' });
+    } finally {
+      chatImageUploading = false;
+    }
+  }
+
+  chatImageBtn.addEventListener('click', () => chatImageInput.click());
+  chatAttachmentRemove.addEventListener('click', () => {
+    setChatAttachment(null);
+    liveChatInput.focus();
+  });
+
+  chatImageInput.addEventListener('change', async () => {
+    const file = chatImageInput.files && chatImageInput.files[0];
+    chatImageInput.value = '';
+    if (file) await attachChatImage({ kind: 'file', file });
+  });
+
+  liveChatInput.addEventListener('paste', async (e) => {
+    const extracted = extractImageFromTransfer(e.clipboardData || window.clipboardData);
+    if (!extracted) return;
+    e.preventDefault();
+    await attachChatImage(extracted);
+  });
+
+  document.addEventListener('paste', async (e) => {
+    if (activeView !== 'live' || !isMember() || e.target === liveChatInput) return;
+    const target = e.target;
+    const tag = target && target.tagName ? target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (target && target.isContentEditable)) return;
+    const extracted = extractImageFromTransfer(e.clipboardData || window.clipboardData);
+    if (!extracted) return;
+    e.preventDefault();
+    await attachChatImage(extracted);
+  });
+
+  liveChat.addEventListener('dragover', (e) => {
+    if (!isMember() || draggingPayload) return;
+    e.preventDefault();
+  });
+
+  liveChat.addEventListener('drop', async (e) => {
+    if (!isMember() || draggingPayload) return;
+    const extracted = extractImageFromTransfer(e.dataTransfer, { allowAnyHttpUrl: true });
+    if (!extracted) return;
+    e.preventDefault();
+    await attachChatImage(extracted);
+  });
+
+  function sendChatMessage(image = null) {
+    const text = liveChatInput.value.trim();
+    const payloadImage = image || pendingChatImage;
+    if (!text && !payloadImage) return;
+    if (!emitAction('chat:send', payloadImage ? { text, image: payloadImage } : { text })) return;
+    liveChatInput.value = '';
+    if (!image || pendingChatImage === payloadImage) setChatAttachment(null);
+    closeChatPickers();
+    liveChatInput.focus();
+  }
+
   liveChatForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const text = liveChatInput.value.trim();
-    if (!text) return;
-    if (emitAction('chat:send', { text })) liveChatInput.value = '';
+    if (chatImageUploading) return;
+    sendChatMessage();
   });
 
   // Live UI clock + owner heartbeat + viewer drift correction

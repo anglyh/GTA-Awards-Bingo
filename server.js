@@ -28,6 +28,7 @@ const UPLOADS_DIR = path.join(__dirname, 'public', 'uploads');
 const CUSTOM_UPLOADS_DIR = process.env.UPLOADS_DIR || UPLOADS_DIR;
 
 const MAX_UPLOAD_BYTES = 350 * 1024; // 350 KB strict limit
+const GIPHY_API_KEY = process.env.GIPHY_API_KEY || '';
 const MAX_REMOTE_IMAGE_BYTES = 12 * 1024 * 1024; // 12 MB raw fetch cap before client compression
 const MAX_VISIBLE_CURSORS = 30;
 const MAX_PRESENCE_AVATARS = 20;
@@ -201,6 +202,52 @@ app.post('/api/upload', auth.requireUser, (req, res) => {
   } catch (err) {
     console.error('Error subiendo imagen:', err.message);
     res.status(500).json({ error: 'No se pudo guardar la imagen' });
+  }
+});
+
+const gifCache = new Map();
+const GIF_CACHE_TTL_MS = 5 * 60 * 1000;
+
+function toGifItem(g) {
+  const images = (g && g.images) || {};
+  const full = images.fixed_height || images.downsized;
+  const preview = images.fixed_height_small || full;
+  if (!full || !full.url || !preview || !preview.url) return null;
+  return {
+    id: g.id,
+    title: typeof g.title === 'string' ? g.title.slice(0, 120) : '',
+    url: full.url,
+    preview: preview.url,
+    width: Number(full.width) || 0,
+    height: Number(full.height) || 0
+  };
+}
+
+app.get('/api/gifs', auth.requireUser, async (req, res) => {
+  if (!GIPHY_API_KEY) return res.status(503).json({ error: 'Los GIFs no están configurados' });
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 60) : '';
+  const cacheKey = q.toLowerCase();
+  const cached = gifCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) return res.json(cached.data);
+
+  const params = new URLSearchParams({ api_key: GIPHY_API_KEY, limit: '24', rating: 'pg-13' });
+  if (q) {
+    params.set('q', q);
+    params.set('lang', 'es');
+  }
+  try {
+    const resp = await fetch(`https://api.giphy.com/v1/gifs/${q ? 'search' : 'trending'}?${params}`, {
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!resp.ok) throw new Error(`GIPHY respondió ${resp.status}`);
+    const json = await resp.json();
+    const data = { gifs: (Array.isArray(json.data) ? json.data : []).map(toGifItem).filter(Boolean) };
+    gifCache.set(cacheKey, { data, expires: Date.now() + GIF_CACHE_TTL_MS });
+    if (gifCache.size > 300) gifCache.delete(gifCache.keys().next().value);
+    res.json(data);
+  } catch (err) {
+    console.error('Error buscando GIFs:', err.message);
+    res.status(502).json({ error: 'No se pudieron cargar los GIFs' });
   }
 });
 
@@ -797,6 +844,18 @@ function sanitizeName(raw) {
   return raw.trim().replace(/\s+/g, ' ').slice(0, 24);
 }
 
+function sanitizeChatImage(raw) {
+  if (typeof raw !== 'string' || raw.length > 600) return null;
+  if (/^\/uploads\/custom-\d+-[a-f0-9]{8}\.(?:webp|jpg|png)$/.test(raw)) return raw;
+  try {
+    const u = new URL(raw);
+    if (u.protocol === 'https:' && /^(?:media\d?|i)\.giphy\.com$/.test(u.hostname)) return u.toString();
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function sanitizeImageUrl(raw) {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
@@ -1044,6 +1103,7 @@ function serializeRoomForClient(room, presence) {
     radio: room.radio || createDefaultRadio(),
     live: serializeLive(room.live),
     chat: room.chat.slice(-MAX_CHAT_SENT),
+    gifsEnabled: Boolean(GIPHY_API_KEY),
     users: presence.users,
     participants: presence.participants
   };
@@ -1901,12 +1961,14 @@ io.on('connection', (socket) => {
 
   let lastChatTs = 0;
 
-  onMember('chat:send', ({ text } = {}, user) => {
-    if (!currentRoomId || typeof text !== 'string') return;
+  onMember('chat:send', ({ text, image } = {}, user) => {
+    if (!currentRoomId) return;
     const now = Date.now();
     if (now - lastChatTs < 600) return;
-    const cleaned = text.replace(/\s+/g, ' ').trim().slice(0, MAX_CHAT_LENGTH);
-    if (!cleaned) return;
+    const cleaned = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim().slice(0, MAX_CHAT_LENGTH) : '';
+    const chatImage = image == null ? null : sanitizeChatImage(image);
+    if (image != null && !chatImage) return;
+    if (!cleaned && !chatImage) return;
     lastChatTs = now;
 
     const room = getOrCreateRoom(currentRoomId);
@@ -1919,6 +1981,7 @@ io.on('connection', (socket) => {
       text: cleaned,
       ts: now
     };
+    if (chatImage) message.image = chatImage;
     room.chat.push(message);
     if (room.chat.length > MAX_CHAT_STORED) room.chat.splice(0, room.chat.length - MAX_CHAT_STORED);
     io.to(currentRoomId).emit('chat:message', message);
