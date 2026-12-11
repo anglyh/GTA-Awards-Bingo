@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Bebas+Neue&family=Cinzel:wght@600;700&family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261211-vc" />
+  <link rel="stylesheet" href="styles.css?v=20261211-pip" />
 </head>
 <body>
   <div class="gta-backdrop" aria-hidden="true"></div>
@@ -256,6 +256,17 @@
     </section>
 
     <section class="live-view hidden" id="liveView" aria-label="Transmisión en vivo sincronizada">
+      <div class="live-pip-bar" id="livePipBar">
+        <button type="button" class="live-pip-open" id="livePipOpenBtn" title="Volver al Live">
+          <span class="tga-countdown-icon" aria-hidden="true"><span class="tga-countdown-dot"></span></span>
+          <span class="tga-countdown-copy">
+            <span class="tga-countdown-label">The Game Awards</span>
+            <span class="tga-countdown-time" id="livePipLabel">EN VIVO</span>
+          </span>
+        </button>
+        <button type="button" class="live-pip-close" id="livePipCloseBtn" title="Cerrar miniatura" aria-label="Cerrar miniatura">✕</button>
+      </div>
+
       <div class="live-top-row">
         <div class="live-title-group">
           <span class="live-pill" id="liveStatusPill">
@@ -515,6 +526,6 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="stage3d.js?v=20261210-sunset"></script>
   <script src="lights.js?v=20261210-sunset"></script>
-  <script src="app.js?v=20261211-vc"></script>
+  <script src="app.js?v=20261211-pip"></script>
 </body>
 </html>

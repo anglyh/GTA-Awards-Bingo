@@ -2141,6 +2141,163 @@ body {
   }
 }
 
+.live-pip-bar {
+  display: none;
+}
+
+.live-view.is-pip {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 95;
+  width: min(340px, calc(100vw - 44px));
+  max-width: none;
+  margin: 0;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(10, 10, 14, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--hairline-gold);
+  border-left: 3px solid #ef4444;
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  animation: live-pip-in 0.22s ease-out;
+}
+
+body:has(#radioHud:not(.hidden)) .live-view.is-pip {
+  bottom: 86px;
+}
+
+@keyframes live-pip-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.live-view.is-pip .live-top-row,
+.live-view.is-pip .live-controls-bar,
+.live-view.is-pip .live-chat,
+.live-view.is-pip .live-url-form {
+  display: none !important;
+}
+
+.live-view.is-pip .live-stage {
+  display: block;
+}
+
+.live-view.is-pip .live-player-shell {
+  border-radius: 8px;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.live-view.is-pip .live-pip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.live-pip-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.live-pip-open:hover .tga-countdown-time {
+  text-decoration: underline;
+}
+
+.live-pip-bar .tga-countdown-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.live-pip-bar .tga-countdown-time {
+  font-size: 0.9rem;
+}
+
+.live-pip-bar.on-air .tga-countdown-icon {
+  border-color: #ef4444;
+}
+
+.live-pip-bar.on-air .tga-countdown-dot {
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+  animation: tga-live-pulse 1.4s ease-in-out infinite;
+}
+
+.live-pip-bar.on-air .tga-countdown-time {
+  color: #f87171;
+}
+
+.live-pip-close {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.live-pip-close:hover {
+  color: var(--text);
+  border-color: var(--hairline-gold);
+}
+
+:root[data-theme="gta6"] .live-view.is-pip {
+  background: linear-gradient(180deg, rgba(14, 19, 44, 0.93) 0%, rgba(10, 14, 34, 0.9) 100%);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 3px solid var(--hud-pink);
+  border-radius: 0;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="gta6"] .live-view.is-pip .live-player-shell,
+:root[data-theme="gta6"] .live-pip-close {
+  border-radius: 0;
+}
+
+:root[data-theme="gta6"] .live-pip-bar .tga-countdown-time {
+  font-size: 1.1rem;
+}
+
+:root[data-theme="gta6"] .live-pip-bar.on-air .tga-countdown-icon {
+  border-color: var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .live-pip-bar.on-air .tga-countdown-dot {
+  background: var(--hud-pink);
+  box-shadow: 0 0 8px var(--hud-pink);
+}
+
+:root[data-theme="gta6"] .live-pip-bar.on-air .tga-countdown-time {
+  color: var(--hud-pink);
+}
+
+@media (max-width: 720px) {
+  .live-view.is-pip {
+    right: 12px;
+    bottom: 14px;
+    width: min(260px, calc(100vw - 24px));
+  }
+}
+
 .live-viewer-shield {
   position: absolute;
   inset: 0;

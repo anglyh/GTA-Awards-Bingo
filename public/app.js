@@ -84,6 +84,10 @@
   const liveStatusLabel = document.getElementById('liveStatusLabel');
   const liveOwnerText = document.getElementById('liveOwnerText');
   const livePlayerShell = document.getElementById('livePlayerShell');
+  const livePipBar = document.getElementById('livePipBar');
+  const livePipLabel = document.getElementById('livePipLabel');
+  const livePipOpenBtn = document.getElementById('livePipOpenBtn');
+  const livePipCloseBtn = document.getElementById('livePipCloseBtn');
   const liveOwnerControls = document.getElementById('liveOwnerControls');
   const liveViewerControls = document.getElementById('liveViewerControls');
   const livePlayBtn = document.getElementById('livePlayBtn');
@@ -207,6 +211,7 @@
   let ytWantPlay = false;
 
   let livePlayer = null;
+  let livePipActive = false;
   let liveReady = false;
   let liveLoadedVideoId = '';
   let liveMuted = false;
@@ -639,11 +644,13 @@
 
   // Navigation
   function setActiveView(view) {
+    const pip = view !== 'live' && (livePipActive || (activeView === 'live' && isLivePlayerPlaying()));
     activeView = view;
+    setLivePip(pip);
     navBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.view === view));
     bingoView.classList.toggle('hidden', view !== 'bingo');
     awardsView.classList.toggle('hidden', view !== 'awards');
-    liveView.classList.toggle('hidden', view !== 'live');
+    liveView.classList.toggle('hidden', view !== 'live' && !pip);
     resultsView.classList.toggle('hidden', view !== 'results');
     vcView.classList.toggle('hidden', view !== 'vc');
     document.body.classList.toggle('view-live', view === 'live');
@@ -1367,6 +1374,30 @@
     });
   }
 
+  function isLivePlayerPlaying() {
+    if (!liveReady || !livePlayer || typeof livePlayer.getPlayerState !== 'function') return false;
+    const s = livePlayer.getPlayerState();
+    return s === window.YT.PlayerState.PLAYING || s === window.YT.PlayerState.BUFFERING;
+  }
+
+  function setLivePip(on) {
+    livePipActive = on;
+    liveView.classList.toggle('is-pip', on);
+  }
+
+  function closeLivePip() {
+    if (!livePipActive) return;
+    if (liveReady && livePlayer && typeof livePlayer.pauseVideo === 'function') livePlayer.pauseVideo();
+    setLivePip(false);
+    liveView.classList.add('hidden');
+  }
+
+  livePipOpenBtn.addEventListener('click', () => setActiveView('live'));
+  livePipCloseBtn.addEventListener('click', closeLivePip);
+  livePlayerShell.addEventListener('click', () => {
+    if (livePipActive) setActiveView('live');
+  });
+
   function isLiveStreamLoaded() {
     if (!livePlayer) return false;
     try {
@@ -1381,7 +1412,7 @@
   }
 
   function applyLivePlaybackState(forceSeek = false) {
-    if (!liveReady || !livePlayer || activeView !== 'live') return;
+    if (!liveReady || !livePlayer || (activeView !== 'live' && !livePipActive)) return;
     const l = state.live;
     if (!l) return;
 
@@ -1423,6 +1454,8 @@
     liveNavDot.classList.toggle('on-air', Boolean(l.playing));
     liveStatusPill.classList.toggle('on-air', Boolean(l.playing));
     liveStatusLabel.textContent = l.playing ? 'EN VIVO' : 'PAUSADO';
+    livePipBar.classList.toggle('on-air', Boolean(l.playing));
+    livePipLabel.textContent = l.playing ? 'EN VIVO' : 'PAUSADO';
 
     liveOwnerControls.classList.toggle('hidden', !owner);
     liveViewerControls.classList.toggle('hidden', owner);
@@ -1698,7 +1731,7 @@
   // Live UI clock + owner heartbeat + viewer drift correction
   let ownerHeartbeatTick = 0;
   setInterval(() => {
-    if (activeView !== 'live' || !liveReady || !livePlayer) return;
+    if ((activeView !== 'live' && !livePipActive) || !liveReady || !livePlayer) return;
     const dur = typeof livePlayer.getDuration === 'function' ? livePlayer.getDuration() || 0 : 0;
     const cur = typeof livePlayer.getCurrentTime === 'function' ? livePlayer.getCurrentTime() || 0 : getExpectedLiveTime();
 
